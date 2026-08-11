@@ -14,17 +14,26 @@ def uniprot_id_to_sequence(uniprot_id: str) -> str:
             raise InvalidResponse(res.text)
         return data['sequence']['value']
 
+def ask_sequence(uniprot_ids: list[str]):
+    print(f'failed to find a sequence for {", ".join(uniprot_ids)}')
+    sequence = input('enter a sequence to use or leave empty to skip: ').strip()
+    if len(sequence) == 0:
+        return ('', '')
+    id = input('enter an id for the sequence or leave empty to skip: ').strip()
+    if len(id) == 0:
+        return ('', '')
+    return (id, sequence)
+
 def get_sequence(uniprot_ids: list[str], ask_input_on_failure = True):
     for id in uniprot_ids:
         print(f'requesting {id}')
         try:
-            return uniprot_id_to_sequence(id)
+            return (id, uniprot_id_to_sequence(id))
         except InvalidResponse as err:
             print(err, file=sys.stderr)
     if ask_input_on_failure:
-        print(f'failed to find a sequence for {", ".join(uniprot_ids)}')
-        return input('enter a sequence to use or leave empty to skip: ')
-    return ''
+        return ask_sequence(uniprot_ids)
+    return ('', '')
 
 def help():
     print(f'syntax: {__file__} <input file> <output file>')
@@ -41,16 +50,16 @@ def process_input_file(input_path: str, output_path: str):
             if len(line) == 0:
                 break
             print(line)
-            sequence = get_sequence(line.split(';')).strip()
-            if len(sequence) == 0:
+            id, sequence = get_sequence(line.split(';'))
+            if len(id) == 0:
                 print('skipping')
                 continue
-            print(sequence)
+            print(id, sequence)
             if first:
                 first = False
             else:
                 output.write('\n')
-            output.write(sequence)
+            output.write(f'{id} {sequence}')
     except Exception as err:
         print(err, file=sys.stderr)
     finally:
