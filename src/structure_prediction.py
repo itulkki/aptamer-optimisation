@@ -104,7 +104,8 @@ def launch_boltz_instance(input_dir: str, output_dir: str, cache_dir: str, gpu: 
             'boltz', 'predict', input_dir,
             '--output_format', 'pdb',
             '--out_dir', output_dir,
-            '--cache', cache_dir
+            '--cache', cache_dir,
+            '--no_kernels'
         ],
         stdout=log_file,
         stderr=subprocess.STDOUT,
