@@ -5,6 +5,7 @@ try:
         'tmp_dir': str,
         'msa_dir': str,
         'boltz_container': str,
+        'copra_container': str,
         'singularity_bind_path': str
     })
 except:

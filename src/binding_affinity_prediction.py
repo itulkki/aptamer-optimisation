@@ -1,0 +1,74 @@
+import os
+import shutil
+import subprocess
+from RNA import RNA
+from Protein import Protein
+from custom_types import Config
+from stopwatch import Stopwatch
+from typing import List, Tuple
+from structure_prediction import pair_rna_prot
+
+def predict_binding_affinities(population: List[RNA], targets: List[Protein], config: Config):
+    stopwatch = Stopwatch()
+    pdb_dir = f'{config["tmp_dir"]}/pdb'
+    input_csv = f'{config["tmp_dir"]}/copra_input.csv'
+    output_csv = f'{config["tmp_dir"]}/copra_output.csv'
+    cache_dir = f'{config["tmp_dir"]}/copra_cache'
+    os.makedirs(cache_dir, exist_ok=True)
+
+    stopwatch.start('forming and filtering rna-prot pairs')
+    pairs = pair_rna_prot(population, targets)
+    pairs = get_pairs_with_pdbs(pairs, pdb_dir)
+    stopwatch.stop()
+
+    stopwatch.start('writing CoPRA input csv')
+    write_input_csv(pairs, input_csv)
+    stopwatch.stop()
+
+    stopwatch.start('predicting binding affinities with CoPRA')
+    run_copra(input_csv, output_csv, pdb_dir, cache_dir, config['copra_container'], config['singularity_bind_path'])
+    stopwatch.stop()
+
+    stopwatch.start('reading CoPRA output csv')
+    results = read_copra_results(output_csv)
+    stopwatch.stop()
+
+    return results
+
+def get_pairs_with_pdbs(pairs: List[Tuple[RNA, Protein]], pdb_dir: str):
+    pairs_with_pdbs = []
+    pdbs = set(os.listdir(pdb_dir))
+    for pair in pairs:
+        if f'{pair[0].id}_{pair[1].id}.pdb' in pdbs:
+            pairs_with_pdbs.append(pair)
+    return pairs_with_pdbs
+
+def write_input_csv(pairs: List[Tuple[RNA, Protein]], input_csv: str):
+    with open(input_csv, 'w') as f:
+        f.write('id,pdb_file,protein_chains,rna_chains,protein_sequence,rna_sequence')
+        for rna, prot in pairs:
+            id = f'{rna.id}_{prot.id}'
+            f.write(f'\n{id},{id}.pdb,A,B,{prot.sequence},{rna.sequence}')
+
+def run_copra(input_csv: str, output_csv: str, pdb_dir: str, cache_dir: str, copra_container: str, bind_path: str):
+    subprocess.run([
+        shutil.which('singularity'), 'run',
+        '--bind', bind_path,
+        copra_container,
+        '--input-csv', input_csv,
+        '--output-csv', output_csv,
+        '--pdb-dir', pdb_dir,
+        '--cache-dir', cache_dir
+    ])
+
+def read_copra_results(output_csv: str):
+    results: dict[str, float] = dict()
+    with open(output_csv, 'r') as f:
+        lines = f.readlines()
+        assert(lines[0] == 'id,pdb_file,protein_chains,rna_chains,protein_sequence,rna_sequence,predicted_dG_kcal_mol\n')
+        for line in lines:
+            parts = line.split(',')
+            id = parts[0]
+            affinity = float(parts[6])
+            results[id] = affinity
+    return results
