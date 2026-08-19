@@ -2,6 +2,7 @@ import os
 import shutil
 import subprocess
 from RNA import RNA
+from Protein import Protein
 import math
 import random
 import tarfile
@@ -11,7 +12,7 @@ from stopwatch import Stopwatch
 from typing import List, Tuple
 from io import TextIOWrapper
 
-def predict_structures(population: List[RNA], targets: List[Tuple[str, str]], generation_num: int, config: Config):
+def predict_structures(population: List[RNA], targets: List[Protein], generation_num: int, config: Config):
     stopwatch = Stopwatch()
     os.makedirs(config['tmp_dir'], exist_ok=True)
     input_dirs = [f'{config["tmp_dir"]}/boltz_inputs/partition_{i}' for i in range(config['num_gpus'])]
@@ -55,8 +56,8 @@ def write_yaml(path: str, rna_seq: str, prot_id: str, prot_seq: str, msa_dir: st
             elif base == 'U':
                 f.write(f'        - position: {i}\n          ccd: UFT\n')
 
-def pair_rna_prot(population: List[RNA], targets: List[Tuple[str, str]]):
-    pairs: List[Tuple[RNA, Tuple[str, str]]] = []
+def pair_rna_prot(population: List[RNA], targets: List[Protein]):
+    pairs: List[Tuple[RNA, Protein]] = []
     for rna in population:
         for t in targets:
             pairs.append((rna, t))
@@ -76,16 +77,14 @@ def divide_to_partitions(entries: list, partition_count: int):
         allocated += size
     return partitions
 
-def write_partition(pairs: List[Tuple[RNA, Tuple[str, str]]], input_dir: str, msa_dir: str):
+def write_partition(pairs: List[Tuple[RNA, Protein]], input_dir: str, msa_dir: str):
     if os.path.exists(input_dir):
             shutil.rmtree(input_dir)
     os.makedirs(input_dir)
     for rna, prot in pairs:
-        prot_id = prot[0]
-        prot_seq = prot[1]
-        write_yaml(f'{input_dir}/{rna.id}_{prot_id}.yaml', rna.sequence, prot_id, prot_seq, msa_dir)
+        write_yaml(f'{input_dir}/{rna.id}_{prot.id}.yaml', rna.sequence, prot.id, prot.sequence, msa_dir)
 
-def prepare_for_predicting(population: List[RNA], targets: List[Tuple[str, str]], input_dirs: List[str], msa_dir:str):
+def prepare_for_predicting(population: List[RNA], targets: List[Protein], input_dirs: List[str], msa_dir:str):
     partition_count = len(input_dirs)
     pairs = pair_rna_prot(population, targets)
     partitions = divide_to_partitions(pairs, partition_count)
