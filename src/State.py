@@ -4,20 +4,22 @@ from Protein import Protein
 from typing import List
 
 class State:
-    def __init__(self, generation: int, step: int, population: List[RNA], targets: List[Protein], antitargets: List[Protein]):
+    def __init__(self, generation: int, step: int, population: List[RNA], targets: List[Protein], antitargets: List[Protein], last_rna_id: int):
         self.generation = generation
         self.step = step
         self.population = population
         self.targets = targets
         self.antitargets = antitargets
+        self.last_rna_id = last_rna_id
 
     def to_dict(self):
         return {
             'generation': self.generation,
             'step': self.step,
-            'population': self.population,
-            'targets': self.targets,
-            'antitargets': self.antitargets
+            'population': [r.to_dict() for r in self.population],
+            'targets': [p.to_dict() for p in self.targets],
+            'antitargets': [p.to_dict() for p in self.antitargets],
+            'last_rna_id': self.last_rna_id
         }
 
     @staticmethod
@@ -25,22 +27,15 @@ class State:
         return State(
             d['generation'],
             d['step'],
-            d['population'],
-            d['targets'],
-            d['antitargets']
+            [RNA.from_dict(s) for s in d['population']],
+            [Protein.from_dict(s) for s in d['targets']],
+            [Protein.from_dict(s) for s in d['antitargets']],
+            d['last_rna_id']
         )
 
     def to_json(self):
-        d = self.to_dict()
-        d['population'] = [r.to_json() for r in d['population']]
-        d['targets'] = [p.to_json() for p in d['targets']]
-        d['antitargets'] = [p.to_json() for p in d['antitargets']]
-        return json.dumps(d)
+        return json.dumps(self.to_dict())
 
     @staticmethod
     def from_json(s: str):
-        d = json.loads(s)
-        d['population'] = [RNA.from_json(s) for s in d['population']]
-        d['targets'] = [Protein.from_json(s) for s in d['targets']]
-        d['antitargets'] = [Protein.from_json(s) for s in d['antitargets']]
-        return State.from_dict(d)
+        return State.from_dict(json.loads(s))

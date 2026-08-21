@@ -3,9 +3,9 @@ from Bio import Align
 from Bio.Align import Alignment
 import random
 import numpy as np
-import secrets
 import sequence_db
 from reporting import report
+from State import State
 
 deletion_prob = 0.4
 insertion_prob = 0.15
@@ -16,8 +16,11 @@ probs = np.array([deletion_prob, insertion_prob, substitution_prob, crossover_pr
 probs_without_crossover = np.array([deletion_prob, insertion_prob, substitution_prob])
 probs_without_crossover /= probs_without_crossover.sum()
 
-def generate_new_id():
-    return secrets.token_hex(32)
+last_rna_id = 0
+def generate_new_id() -> str:
+    global last_rna_id
+    last_rna_id += 1
+    return str(last_rna_id)
 
 aligner = Align.PairwiseAligner(mode='global')
 
@@ -212,9 +215,12 @@ def generate_random_mutations(population: list[RNA], count: int):
         new_population.append(get_new_rna(population))
     return new_population
 
-def generate_mutations(population: list[RNA], samples: int):
+def generate_mutations(population: list[RNA], samples: int, state: State):
+    global last_rna_id
     assert(len(population) > 0)
+    last_rna_id = state.last_rna_id
     samples_per_rna = samples / len(population)
     new_population = generate_forced_mutations(population, samples_per_rna // 3)
     new_population += generate_random_mutations(population, samples - len(new_population))
+    state.last_rna_id = last_rna_id
     return new_population

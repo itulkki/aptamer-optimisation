@@ -1,3 +1,5 @@
+import json
+
 class Protein:
     def __init__(self, id: str, sequence: str):
         self.id = id
@@ -20,12 +22,10 @@ class Protein:
         return Protein(d['id'], d['sequence'])
 
     def to_json(self):
-        import json
         d = self.to_dict()
         return json.dumps(d)
 
     @staticmethod
     def from_json(s: str):
-        import json
         d = json.loads(s)
         return Protein.from_dict(d)
