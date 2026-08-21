@@ -6,6 +6,7 @@ from binding_affinity_prediction import predict_binding_affinities
 from custom_types import Config
 import json
 from typing import List
+from State import State
 
 def load_config() -> Config:
     with open('./config.json', 'r') as f:
@@ -25,6 +26,14 @@ def load_proteins(file: str):
             id, seq = line.strip().split(' ')
             out.append(Protein(id, seq))
     return out
+
+def load_state():
+    with open('./state.json', 'r') as f:
+        return State.from_json(f.read())
+
+def save_state(state: State):
+    with open('./state.json', 'w') as f:
+        f.write(state.to_json())
 
 def main(args: List[str]):
     config = load_config()

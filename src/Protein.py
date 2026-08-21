@@ -8,3 +8,24 @@ class Protein:
 
     def __repr__(self):
         return f'Protein(id={repr(self.id)}, sequence={repr(self.sequence)})'
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'sequence': self.sequence
+        }
+
+    @staticmethod
+    def from_dict(d: dict):
+        return Protein(d['id'], d['sequence'])
+
+    def to_json(self):
+        import json
+        d = self.to_dict()
+        return json.dumps(d)
+
+    @staticmethod
+    def from_json(s: str):
+        import json
+        d = json.loads(s)
+        return Protein.from_dict(d)
