@@ -222,5 +222,6 @@ def generate_mutations(population: list[RNA], samples: int, state: State):
     samples_per_rna = samples / len(population)
     new_population = generate_forced_mutations(population, samples_per_rna // 3)
     new_population += generate_random_mutations(population, samples - len(new_population))
+    sequence_db.save()
     state.last_rna_id = last_rna_id
     return new_population

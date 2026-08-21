@@ -22,7 +22,9 @@ def archive_population(file: str, population: list[RNA]):
         f.write('\n'.join(r.to_json() for r in population))
 
 def select_fittest(population: list[RNA], count: int):
-    assert(count <= len(population))
+    if count <= len(population):
+        print('keeping the entire population')
+        return population
     count_by_binding = math.ceil(count / 5)
     population = sorted(population, key=get_binding_score, reverse=True)
     new_population = set(population[0:count_by_binding])

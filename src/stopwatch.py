@@ -1,5 +1,6 @@
 import time
 from typing import Optional
+from reporting import report
 
 class Stopwatch:
     def __init__(self):
@@ -28,5 +29,5 @@ class Stopwatch:
             self._start_time = -1.0
         text = 'stopwatch: ' if self._label is None else f'stopwatch {self._label}: '
         text += f'{self._elapsed} s'
-        print(text)
+        report(text)
         return self._elapsed

@@ -6,8 +6,10 @@ from Protein import Protein
 from custom_types import Config
 from stopwatch import Stopwatch
 from typing import List, Tuple
+import math
+import time
 
-def predict_binding_affinities(population: List[RNA], targets: List[Protein], config: Config):
+def predict_binding_affinities(population: List[RNA], targets: List[Protein], generation_num: int, config: Config):
     from structure_prediction import pair_rna_prot
 
     stopwatch = Stopwatch()
@@ -15,6 +17,7 @@ def predict_binding_affinities(population: List[RNA], targets: List[Protein], co
     input_csv = f'{config["tmp_dir"]}/copra_input.csv'
     output_csv = f'{config["tmp_dir"]}/copra_output.csv'
     cache_dir = f'{config["tmp_dir"]}/copra_cache'
+    archive_csv = f'{config["archive_dir"]}/copra_output_gen_{generation_num}_{math.floor(time.time())}.csv'
     os.makedirs(cache_dir, exist_ok=True)
 
     stopwatch.start('forming and filtering rna-prot pairs')
@@ -29,6 +32,10 @@ def predict_binding_affinities(population: List[RNA], targets: List[Protein], co
     stopwatch.start('predicting binding affinities with CoPRA')
     run_copra(input_csv, output_csv, pdb_dir, cache_dir, config['copra_container'], config['singularity_bind_path'])
     stopwatch.stop()
+
+    stopwatch.start('archiving CoPRA predictions')
+    shutil.copyfile(output_csv, archive_csv)
+    stopwatch.end()
 
 def get_pairs_with_pdbs(pairs: List[Tuple[RNA, Protein]], pdb_dir: str):
     pairs_with_pdbs = []

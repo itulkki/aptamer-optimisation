@@ -6,6 +6,10 @@ def get_timestamp():
 
 file = f'report_{get_timestamp()}.txt'
 
+def set_report_file(file_path: str):
+    global file
+    file = file_path
+
 def report(*values: object, sep = ' '):
     text = f'{get_timestamp()}\n{sep.join(str(v) for v in values)}\n\n'
     sys.stdout.write('reporting: ')

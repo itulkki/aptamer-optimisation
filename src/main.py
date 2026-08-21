@@ -7,6 +7,8 @@ from custom_types import Config
 import json
 from typing import List
 from State import State
+import subprocess
+import reporting
 
 def load_config() -> Config:
     with open('./config.json', 'r') as f:
@@ -35,15 +37,40 @@ def save_state(state: State):
     with open('./state.json', 'w') as f:
         f.write(state.to_json())
 
+def get_state():
+    try:
+        load_state()
+    except:
+        return State(
+            0,
+            1,
+            load_RNAs('rna_sequences.txt'),
+            load_proteins('target_sequences.txt'),
+            load_proteins('antitarget_sequences.txt'),
+            0,
+            reporting.file
+        )
+
+def launch_score_and_mutate():
+    subprocess.run(['python3', 'src/score_and_mutate.py'])
+
 def main(args: List[str]):
     config = load_config()
-    rnas = load_RNAs('./data/rna_sequences.jsonl')
-    for rna in rnas:
-        rna = rnas[1]
-        targets = load_proteins(f'./data/proteins/{rna.id}_target_sequences.txt') + load_proteins(f'./data/proteins/{rna.id}_antitarget_sequences.txt')
-        #predict_structures([rna], targets, 0, config)
-        predict_binding_affinities([rna], targets, config)
-        break
+    state = get_state()
+
+    while True:
+        if state.step == 1:
+            predict_structures(state.population, state.targets + state.antitargets, state.generation, config)
+            state.step += 1
+        elif state.step == 2:
+            predict_binding_affinities(state.population, state.targets + state.antitargets, config)
+            state.step += 1
+        elif state.step == 3:
+            launch_score_and_mutate()
+            state = load_state()
+            state.step = 1
+            state.generation += 1
+        save_state(state)
 
 if __name__ == '__main__':
     main(sys.argv)
