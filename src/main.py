@@ -44,7 +44,7 @@ def get_state():
         return State(
             0,
             1,
-            load_RNAs('rna_sequences.txt'),
+            load_RNAs('rna_sequences.jsonl'),
             load_proteins('target_sequences.txt'),
             load_proteins('antitarget_sequences.txt'),
             0,
