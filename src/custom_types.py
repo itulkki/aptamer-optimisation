@@ -4,9 +4,12 @@ try:
         'num_gpus': int,
         'tmp_dir': str,
         'msa_dir': str,
+        'archive_dir': str,
         'boltz_container': str,
         'copra_container': str,
-        'singularity_bind_path': str
+        'singularity_bind_path': str,
+        'fittest_count': int,
+        'population_size': int
     })
 except:
     from typing import Dict

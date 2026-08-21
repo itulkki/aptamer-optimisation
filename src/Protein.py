@@ -5,6 +5,9 @@ class Protein:
         self.id = id
         self.sequence = sequence
 
+    def __hash__(self):
+        return hash(self.id)
+
     def __str__(self):
         return f'{self.id}:{self.sequence}'
 

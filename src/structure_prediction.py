@@ -18,7 +18,7 @@ def predict_structures(population: List[RNA], targets: List[Protein], generation
     input_dirs = [f'{config["tmp_dir"]}/boltz_inputs/partition_{i}' for i in range(config['num_gpus'])]
     output_dir = f'{config["tmp_dir"]}/boltz_outputs'
     cache_dir = f'{config["tmp_dir"]}/boltz_cache'
-    archive_dir = 'data/archive'
+    archive_dir = config['archive_dir']
     pdb_dir = f'{config["tmp_dir"]}/pdb'
     os.makedirs(output_dir, exist_ok=True)
     os.makedirs(archive_dir, exist_ok=True)

@@ -50,6 +50,9 @@ class RNA:
         self.mutation = mutation
         self.scores = scores
 
+    def __hash__(self):
+        return hash(self.id)
+
     @property
     def length(self):
         return len(self.sequence)
