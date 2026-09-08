@@ -40,9 +40,9 @@ def save_state(state: State):
 
 def get_state():
     try:
-        load_state()
+        return load_state()
     except:
-        return State(
+        state = State(
             0,
             1,
             load_RNAs('data/rna_sequences.jsonl'),
@@ -51,14 +51,18 @@ def get_state():
             0,
             reporting.file
         )
+        save_state(state)
+        return state
 
 def launch_score_and_mutate(biopython_container: str, bind_path: str):
-    subprocess.run([
+    res = subprocess.run([
         'singularity', 'run',
         '--bind', bind_path,
         biopython_container,
         'python3', 'src/score_and_mutate.py'
     ])
+    if res.returncode != 0:
+        raise Exception(f'score and mutate step exited with non-zero code {res.returncode}')
 
 def main(args: List[str]):
     config = load_config()
@@ -69,12 +73,14 @@ def main(args: List[str]):
     os.makedirs(config['tmp_dir'], exist_ok=True)
     os.makedirs(config['archive_dir'], exist_ok=True)
 
+    reporting.report('session start')
+
     while True:
         if state.step == 1:
             predict_structures(state.population, state.targets + state.antitargets, state.generation, config)
             state.step += 1
         elif state.step == 2:
-            predict_binding_affinities(state.population, state.targets + state.antitargets, config)
+            predict_binding_affinities(state.population, state.targets + state.antitargets, state.generation, config)
             state.step += 1
         elif state.step == 3:
             launch_score_and_mutate(config['biopython_container'], config['singularity_bind_path'])

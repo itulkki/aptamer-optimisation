@@ -54,7 +54,7 @@ def write_input_csv(pairs: List[Tuple[RNA, Protein]], input_csv: str):
             f.write(f'\n{id},{id}.pdb,A,B,{prot.sequence},{rna.sequence}')
 
 def run_copra(input_csv: str, output_csv: str, pdb_dir: str, cache_dir: str, work_dir: str, copra_container: str, bind_path: str, weights_path: str):
-    subprocess.run([
+    res = subprocess.run([
         shutil.which('singularity'), 'run',
         '--bind', bind_path,
         '--bind', f'{weights_path}:/weights:ro',
@@ -66,13 +66,15 @@ def run_copra(input_csv: str, output_csv: str, pdb_dir: str, cache_dir: str, wor
         '--work-dir', work_dir,
         '--weights-dir', '/weights'
     ])
+    if res.returncode != 0:
+        raise Exception(f'copra run exited with non-zero code {res.returncode}')
 
 def read_copra_results(output_csv: str):
     results: dict[str, float] = dict()
     with open(output_csv, 'r') as f:
         lines = f.readlines()
         assert(lines[0] == 'id,pdb_file,protein_chains,rna_chains,protein_sequence,rna_sequence,predicted_dG_kcal_mol\n')
-        for line in lines:
+        for line in lines[1:]:
             parts = line.split(',')
             id = parts[0]
             affinity = float(parts[6])

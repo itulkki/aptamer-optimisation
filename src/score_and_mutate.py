@@ -22,7 +22,7 @@ def archive_population(file: str, population: list[RNA]):
         f.write('\n'.join(r.to_json() for r in population))
 
 def select_fittest(population: list[RNA], count: int):
-    if count <= len(population):
+    if count >= len(population):
         print('keeping the entire population')
         return population
     count_by_binding = math.ceil(count / 5)
@@ -41,24 +41,24 @@ def main(args: list[str]):
     stopwatch.start('reading CoPRA predictions')
     results = read_copra_results(f'{config["tmp_dir"]}/copra_output.csv')
     results = copra_results_to_nested_dicts(results)
-    stopwatch.end()
+    stopwatch.stop()
 
     stopwatch.start('scoring population')
     score_population(state.population, state.targets, state.antitargets, results)
-    stopwatch.end()
+    stopwatch.stop()
 
     stopwatch.start('archiving population')
-    archive_file = f'{config["archive_dir"]}/generation_{state.generation}_{math.floor(time.time())}'.txt
+    archive_file = f'{config["archive_dir"]}/generation_{state.generation}_{math.floor(time.time())}.txt'
     archive_population(archive_file, state.population)
-    stopwatch.end()
+    stopwatch.stop()
 
     stopwatch.start('selecting fittest')
     fittest = select_fittest(state.population, config['fittest_count'])
-    stopwatch.end()
+    stopwatch.stop()
 
     stopwatch.start('generating new mutations')
     new_population = generate_mutations(fittest, config['population_size'], state)
-    stopwatch.end()
+    stopwatch.stop()
     state.population = new_population
 
     save_state(state)

@@ -121,6 +121,9 @@ def run_predictions(input_dirs: List[str], output_dir: str, cache_dir: str, bolt
     for process, file_pointer in processes:
         process.wait()
         file_pointer.close()
+    codes = [t[0].returncode for t in processes]
+    if any(codes):
+        raise Exception(f'boltz-2 run exited with non-zero code {codes}')
 
 def archive_results(output_file: str, source_dir: str):
     with tarfile.open(output_file, 'w:gz') as tar:

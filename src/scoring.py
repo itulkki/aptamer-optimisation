@@ -71,8 +71,8 @@ def score_population(population: list[RNA], targets: list[Protein], antitargets:
             length_scores[i]
         )
 
-def get_binding_score(score: SequenceScore):
-    return 0.5 * score.targete_binding_score + 0.5 * score.antitarget_binding_score
+def get_binding_score(rna: RNA):
+    return 0.5 * rna.scores.targete_binding_score + 0.5 * rna.scores.antitarget_binding_score
 
-def get_total_score(score: SequenceScore):
-    return 0.5 * get_binding_score(score) + 0.3 * score.similarity_score + 0.2 * score.length_score
+def get_total_score(rna: RNA):
+    return 0.5 * get_binding_score(rna) + 0.3 * rna.scores.similarity_score + 0.2 * rna.scores.length_score
