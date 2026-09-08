@@ -7,6 +7,7 @@ try:
         'archive_dir': str,
         'boltz_container': str,
         'copra_container': str,
+        'biopython_container': str,
         'copra_weights_path': str,
         'singularity_bind_path': str,
         'fittest_count': int,

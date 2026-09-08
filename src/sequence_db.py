@@ -1,7 +1,11 @@
 db_file = 'data/sequence_db.txt'
 
-with open(db_file, 'r') as f:
-    db = set(seq.strip() for seq in f.readlines())
+db: set[str] = set()
+try:
+    with open(db_file, 'r') as f:
+        db = set(seq.strip() for seq in f.readlines())
+except:
+    print('starting with an empty sequence db')
 
 def save():
     with open(db_file, 'w') as f:

@@ -1,4 +1,5 @@
 import sys
+import os
 from RNA import RNA
 from Protein import Protein
 from structure_prediction import predict_structures
@@ -51,14 +52,22 @@ def get_state():
             reporting.file
         )
 
-def launch_score_and_mutate():
-    subprocess.run(['python3', 'src/score_and_mutate.py'])
+def launch_score_and_mutate(biopython_container: str, bind_path: str):
+    subprocess.run([
+        'singularity', 'run',
+        '--bind', bind_path,
+        biopython_container,
+        'python3', 'src/score_and_mutate.py'
+    ])
 
 def main(args: List[str]):
     config = load_config()
     state = get_state()
 
     reporting.set_report_file(state.report_file)
+
+    os.makedirs(config['tmp_dir'], exist_ok=True)
+    os.makedirs(config['archive_dir'], exist_ok=True)
 
     while True:
         if state.step == 1:
@@ -68,7 +77,7 @@ def main(args: List[str]):
             predict_binding_affinities(state.population, state.targets + state.antitargets, config)
             state.step += 1
         elif state.step == 3:
-            launch_score_and_mutate()
+            launch_score_and_mutate(config['biopython_container'], config['singularity_bind_path'])
             state = load_state()
             state.step = 1
             state.generation += 1
