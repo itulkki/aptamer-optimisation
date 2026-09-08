@@ -111,7 +111,7 @@ class RNA:
             d['end_primer_len'],
             d['parents'],
             d['mutation'],
-            None if d['scores'] is None else SequenceScore.from_dict(d['scores'])
+            None if 'scores' not in d or d['scores'] is None else SequenceScore.from_dict(d['scores'])
         )
 
     @staticmethod

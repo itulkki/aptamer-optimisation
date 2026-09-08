@@ -44,9 +44,9 @@ def get_state():
         return State(
             0,
             1,
-            load_RNAs('rna_sequences.jsonl'),
-            load_proteins('target_sequences.txt'),
-            load_proteins('antitarget_sequences.txt'),
+            load_RNAs('data/rna_sequences.jsonl'),
+            load_proteins('data/target_sequences.txt'),
+            load_proteins('data/antitarget_sequences.txt'),
             0,
             reporting.file
         )
@@ -57,6 +57,8 @@ def launch_score_and_mutate():
 def main(args: List[str]):
     config = load_config()
     state = get_state()
+
+    reporting.set_report_file(state.report_file)
 
     while True:
         if state.step == 1:
@@ -71,6 +73,8 @@ def main(args: List[str]):
             state.step = 1
             state.generation += 1
         save_state(state)
+        if state.generation > 0:
+            break
 
 if __name__ == '__main__':
     main(sys.argv)

@@ -27,7 +27,7 @@ class Stopwatch:
         if self._start_time > 0.0:
             self._elapsed += stop_time - self._start_time
             self._start_time = -1.0
-        text = 'stopwatch: ' if self._label is None else f'stopwatch {self._label}: '
+        text = 'stopwatch: ' if self._label is None else f'stopwatch: {self._label}: '
         text += f'{self._elapsed} s'
         report(text)
         return self._elapsed

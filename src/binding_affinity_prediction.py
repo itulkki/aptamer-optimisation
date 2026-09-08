@@ -18,6 +18,7 @@ def predict_binding_affinities(population: List[RNA], targets: List[Protein], ge
     output_csv = f'{config["tmp_dir"]}/copra_output.csv'
     cache_dir = f'{config["tmp_dir"]}/copra_cache'
     archive_csv = f'{config["archive_dir"]}/copra_output_gen_{generation_num}_{math.floor(time.time())}.csv'
+    work_dir = f'{config["tmp_dir"]}/copra_work'
     os.makedirs(cache_dir, exist_ok=True)
 
     stopwatch.start('forming and filtering rna-prot pairs')
@@ -30,12 +31,12 @@ def predict_binding_affinities(population: List[RNA], targets: List[Protein], ge
     stopwatch.stop()
 
     stopwatch.start('predicting binding affinities with CoPRA')
-    run_copra(input_csv, output_csv, pdb_dir, cache_dir, config['copra_container'], config['singularity_bind_path'])
+    run_copra(input_csv, output_csv, pdb_dir, cache_dir, work_dir, config['copra_container'], config['singularity_bind_path'], config['copra_weights_path'])
     stopwatch.stop()
 
     stopwatch.start('archiving CoPRA predictions')
     shutil.copyfile(output_csv, archive_csv)
-    stopwatch.end()
+    stopwatch.stop()
 
 def get_pairs_with_pdbs(pairs: List[Tuple[RNA, Protein]], pdb_dir: str):
     pairs_with_pdbs = []
@@ -52,15 +53,18 @@ def write_input_csv(pairs: List[Tuple[RNA, Protein]], input_csv: str):
             id = f'{rna.id}_{prot.id}'
             f.write(f'\n{id},{id}.pdb,A,B,{prot.sequence},{rna.sequence}')
 
-def run_copra(input_csv: str, output_csv: str, pdb_dir: str, cache_dir: str, copra_container: str, bind_path: str):
+def run_copra(input_csv: str, output_csv: str, pdb_dir: str, cache_dir: str, work_dir: str, copra_container: str, bind_path: str, weights_path: str):
     subprocess.run([
         shutil.which('singularity'), 'run',
         '--bind', bind_path,
+        '--bind', f'{weights_path}:/weights:ro',
         copra_container,
         '--input-csv', input_csv,
         '--output-csv', output_csv,
         '--pdb-dir', pdb_dir,
-        '--cache-dir', cache_dir
+        '--cache-dir', cache_dir,
+        '--work-dir', work_dir,
+        '--weights-dir', '/weights'
     ])
 
 def read_copra_results(output_csv: str):
