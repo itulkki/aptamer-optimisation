@@ -1,0 +1,94 @@
+Bootstrap: docker
+From: rocm/pytorch:rocm6.2.2_ubuntu22.04_py3.10_pytorch_release_2.1.2
+
+%files
+    copra_predict.py /usr/local/bin/copra_predict.py
+    copra_attention.py /opt/patches/copra_attention.py
+    copra_valina_attn.py /opt/patches/copra_valina_attn.py
+    rinalmo_attention.py /opt/patches/rinalmo_attention.py
+    rinalmo_config.py /opt/patches/rinalmo_config.py
+    copra.yml /opt/patches/copra.yml
+
+%post
+    set -eux
+    export DEBIAN_FRONTEND=noninteractive
+
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        git ca-certificates build-essential
+    rm -rf /var/lib/apt/lists/*
+
+    git clone --depth 1 https://github.com/hanrthu/CoPRA.git /opt/CoPRA
+    git clone --depth 1 https://github.com/lbcb-sci/RiNALMo.git /opt/RiNALMo
+
+    python3 -m pip install --no-cache-dir \
+        einops==0.6.1 \
+        pytorch-lightning \
+        pandas \
+        dm-tree==0.1.7 \
+        diskcache==5.4.0 \
+        fire==0.5.0 \
+        gpustat \
+        wandb \
+        easydict==1.9 \
+        matplotlib==3.8.0 \
+        torch-geometric \
+        torch-scatter \
+        torch-sparse \
+        torch-cluster \
+        biopython==1.84 \
+        tree==0.2.4 \
+        seaborn==0.13.2 \
+        torchsummary==1.5.1 \
+        peft==0.14.0 \
+        transformers==4.46.3 \
+        fair-esm==2.0.0 \
+        biotite==0.41.2 \
+        cpdb-protein==0.2.0 \
+        scipy==1.11.3
+
+    python3 -m pip install --no-cache-dir -e /opt/RiNALMo
+
+    mv /opt/patches/copra_attention.py /opt/CoPRA/models/components/attention.py
+    mv /opt/patches/copra_valina_attn.py /opt/CoPRA/models/components/valina_attn.py
+    mv /opt/patches/rinalmo_attention.py /opt/RiNALMo/rinalmo/model/attention.py
+    mv /opt/patches/rinalmo_config.py /opt/RiNALMo/rinalmo/config.py
+    mv /opt/patches/copra.yml /opt/CoPRA/config/models/copra.yml
+    rmdir /opt/patches
+    chmod o+r /opt/CoPRA/models/components/attention.py \
+        /opt/CoPRA/models/components/valina_attn.py \
+        /opt/RiNALMo/rinalmo/model/attention.py \
+        /opt/RiNALMo/rinalmo/config.py \
+        /opt/CoPRA/config/models/copra.yml
+
+    chmod 0755 /usr/local/bin/copra_predict.py
+    ln -s /usr/local/bin/copra_predict.py /usr/local/bin/copra-predict
+
+%environment
+    export COPRA_HOME=/opt/CoPRA
+    export COPRA_WEIGHTS=/weights
+    export PYTHONPATH=/opt/CoPRA:/opt/RiNALMo:$PYTHONPATH
+    export PYTHONUNBUFFERED=1
+    export TOKENIZERS_PARALLELISM=false
+    export RINALMO_USE_FLASH_ATTN=0
+
+%runscript
+    exec /usr/local/bin/copra-predict "$@"
+
+%test
+    cd /opt/CoPRA
+    python3 - <<'PY'
+import esm
+import fire
+import torch
+import transformers
+import pl_modules
+from rinalmo.model.attention import MultiHeadSelfAttention
+from models.components.valina_attn import MultiHeadSelfAttention as CoPRAAttention
+
+assert torch.__version__.split("+", 1)[0] == "2.1.2"
+assert torch.version.hip is not None
+assert transformers.__version__ == "4.46.3"
+print("CoPRA container test passed")
+PY
+    /usr/local/bin/copra-predict --help >/dev/null
