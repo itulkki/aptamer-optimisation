@@ -1,7 +1,8 @@
 import sys
+import os
 from RNA import RNA
 from main import load_state, save_state, load_config
-from binding_affinity_prediction import read_copra_results
+from binding_affinity_prediction import read_copra_results, get_output_csv_location
 from scoring import score_population, get_binding_score, get_total_score
 from stopwatch import Stopwatch
 import math
@@ -60,6 +61,10 @@ def main(args: list[str]):
     new_population = generate_mutations(fittest, config['population_size'], state)
     stopwatch.stop()
     state.population = new_population
+
+    stopwatch.start('removing CoPRA output csv')
+    os.remove(get_output_csv_location(config))
+    stopwatch.stop()
 
     save_state(state)
 

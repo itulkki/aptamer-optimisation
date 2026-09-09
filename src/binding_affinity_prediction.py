@@ -9,17 +9,22 @@ from typing import List, Tuple
 import math
 import time
 
+def get_output_csv_location(config: Config):
+    return f'{config["tmp_dir"]}/copra_output.csv'
+
 def predict_binding_affinities(population: List[RNA], targets: List[Protein], generation_num: int, config: Config):
-    from structure_prediction import pair_rna_prot
+    from structure_prediction import pair_rna_prot, archive_results
 
     stopwatch = Stopwatch()
     pdb_dir = f'{config["tmp_dir"]}/pdb'
     input_csv = f'{config["tmp_dir"]}/copra_input.csv'
-    output_csv = f'{config["tmp_dir"]}/copra_output.csv'
+    output_csv = get_output_csv_location(config)
     cache_dir = f'{config["tmp_dir"]}/copra_cache'
     archive_csv = f'{config["archive_dir"]}/copra_output_gen_{generation_num}_{math.floor(time.time())}.csv'
+    archive_tar = f'{config["archive_dir"]}/copra_outputs_gen_{generation_num}_{math.floor(time.time())}.tar.gz'
     work_dir = f'{config["tmp_dir"]}/copra_work'
     os.makedirs(cache_dir, exist_ok=True)
+    os.makedirs(work_dir, exist_ok=True)
 
     stopwatch.start('forming and filtering rna-prot pairs')
     pairs = pair_rna_prot(population, targets)
@@ -36,6 +41,14 @@ def predict_binding_affinities(population: List[RNA], targets: List[Protein], ge
 
     stopwatch.start('archiving CoPRA predictions')
     shutil.copyfile(output_csv, archive_csv)
+    archive_results(archive_tar, f'{work_dir}/outputs')
+    stopwatch.stop()
+
+    stopwatch.start('removing CoPRA temporary files')
+    os.remove(input_csv)
+    shutil.rmtree(cache_dir)
+    shutil.rmtree(work_dir)
+    shutil.rmtree(pdb_dir)
     stopwatch.stop()
 
 def get_pairs_with_pdbs(pairs: List[Tuple[RNA, Protein]], pdb_dir: str):
@@ -69,7 +82,7 @@ def run_copra(input_csv: str, output_csv: str, pdb_dir: str, cache_dir: str, wor
     if res.returncode != 0:
         raise Exception(f'copra run exited with non-zero code {res.returncode}')
 
-def read_copra_results(output_csv: str):
+def read_coprawork_dir_results(output_csv: str):
     results: dict[str, float] = dict()
     with open(output_csv, 'r') as f:
         lines = f.readlines()

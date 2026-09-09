@@ -15,7 +15,8 @@ from io import TextIOWrapper
 def predict_structures(population: List[RNA], targets: List[Protein], generation_num: int, config: Config):
     stopwatch = Stopwatch()
     os.makedirs(config['tmp_dir'], exist_ok=True)
-    input_dirs = [f'{config["tmp_dir"]}/boltz_inputs/partition_{i}' for i in range(config['num_gpus'])]
+    input_root = f'{config["tmp_dir"]}/boltz_inputs'
+    input_dirs = [f'{input_root}/partition_{i}' for i in range(config['num_gpus'])]
     output_dir = f'{config["tmp_dir"]}/boltz_outputs'
     cache_dir = f'{config["tmp_dir"]}/boltz_cache'
     archive_dir = config['archive_dir']
@@ -40,7 +41,8 @@ def predict_structures(population: List[RNA], targets: List[Protein], generation
     gather_predictions(input_dirs, output_dir, pdb_dir)
     stopwatch.stop()
 
-    stopwatch.start('removing Boltz-2 outputs')
+    stopwatch.start('removing Boltz-2 temporary files')
+    shutil.rmtree(input_root)
     shutil.rmtree(output_dir)
     stopwatch.stop()
 
