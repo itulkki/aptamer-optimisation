@@ -8,6 +8,7 @@ from stopwatch import Stopwatch
 import math
 from mutate import generate_mutations
 import time
+from reporting import set_report_file
 
 def copra_results_to_nested_dicts(results: dict[str, float]):
     out: dict[str, dict[str, float]] = dict()
@@ -38,6 +39,8 @@ def main(args: list[str]):
     stopwatch = Stopwatch()
     config = load_config()
     state = load_state()
+
+    set_report_file(state.report_file)
 
     stopwatch.start('reading CoPRA predictions')
     results = read_copra_results(f'{config["tmp_dir"]}/copra_output.csv')

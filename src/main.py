@@ -88,8 +88,6 @@ def main(args: List[str]):
             state.step = 1
             state.generation += 1
         save_state(state)
-        if state.generation > 0:
-            break
 
 if __name__ == '__main__':
     main(sys.argv)

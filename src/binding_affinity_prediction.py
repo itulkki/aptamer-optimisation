@@ -82,7 +82,7 @@ def run_copra(input_csv: str, output_csv: str, pdb_dir: str, cache_dir: str, wor
     if res.returncode != 0:
         raise Exception(f'copra run exited with non-zero code {res.returncode}')
 
-def read_coprawork_dir_results(output_csv: str):
+def read_copra_results(output_csv: str):
     results: dict[str, float] = dict()
     with open(output_csv, 'r') as f:
         lines = f.readlines()
