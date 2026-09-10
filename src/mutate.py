@@ -30,7 +30,7 @@ def generate_nucleotides(count: int):
 
 def get_index_after_deletion(index: int, start: int, end: int):
     if end < index:
-        return index - end
+        return index - (end - start)
     elif start < index and end >= index:
         return start
     else:
