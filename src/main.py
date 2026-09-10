@@ -2,8 +2,7 @@ import sys
 import os
 from RNA import RNA
 from Protein import Protein
-from structure_prediction import predict_structures
-from binding_affinity_prediction import predict_binding_affinities
+from binding_prediction import predict_binding
 from custom_types import Config
 import json
 from typing import List
@@ -77,18 +76,14 @@ def main(args: List[str]):
 
     while True:
         if state.step == 1:
-            predict_structures(state.population, state.targets + state.antitargets, state.generation, config)
+            predict_binding(state.population, state.targets + state.antitargets, state.generation, config)
             state.step += 1
         elif state.step == 2:
-            predict_binding_affinities(state.population, state.targets + state.antitargets, state.generation, config)
-            state.step += 1
-        elif state.step == 3:
             launch_score_and_mutate(config['biopython_container'], config['singularity_bind_path'])
             state = load_state()
             state.step = 1
             state.generation += 1
         save_state(state)
-        break
 
 if __name__ == '__main__':
     main(sys.argv)

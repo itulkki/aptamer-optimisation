@@ -2,7 +2,7 @@ import sys
 import os
 from RNA import RNA
 from main import load_state, save_state, load_config
-from binding_affinity_prediction import read_copra_results, get_output_csv_location
+from binding_prediction import read_coral_results, get_output_csv_location
 from scoring import score_population, get_binding_score, get_total_score
 from stopwatch import Stopwatch
 import math
@@ -42,8 +42,8 @@ def main(args: list[str]):
 
     set_report_file(state.report_file)
 
-    stopwatch.start('reading CoPRA predictions')
-    results = read_copra_results(f'{config["tmp_dir"]}/copra_output.csv')
+    stopwatch.start('reading Coral predictions')
+    results = read_coral_results(get_output_csv_location(config))
     results = copra_results_to_nested_dicts(results)
     stopwatch.stop()
 
@@ -65,7 +65,7 @@ def main(args: list[str]):
     stopwatch.stop()
     state.population = new_population
 
-    stopwatch.start('removing CoPRA output csv')
+    stopwatch.start('removing Coral output csv')
     os.remove(get_output_csv_location(config))
     stopwatch.stop()
 

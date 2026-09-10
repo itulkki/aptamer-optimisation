@@ -40,12 +40,12 @@ def calc_similarity_matrix(population: list[str]):
 
 def score_target_binding(population: list[RNA], targets: list[Protein], binding_results: dict[str, dict[str, float]]) -> np.ndarray:
     results = build_results_matrix(population, targets, binding_results)
-    scores = (results.min(axis=1) * (-1) - 5) * 0.125
+    scores = results.max(axis=1)
     return scores
 
 def score_antitarget_binding(population: list[RNA], antitargets: list[Protein], binding_results: dict[str, dict[str, float]]) -> np.ndarray:
     results = build_results_matrix(population, antitargets, binding_results)
-    scores = 1 - (results.mean(axis=1) + 5) * 0.125
+    scores = 1 - results.mean(axis=1)
     return scores
 
 def score_similarity(population: list[RNA]) -> np.ndarray:
