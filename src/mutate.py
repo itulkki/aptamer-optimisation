@@ -101,7 +101,7 @@ def substitution(rna: RNA):
     index = random.randint(0, rna.length - length)
     return substitute_nucleotides(rna, index, length)
 
-def get_alignent(a: RNA, b: RNA):
+def get_alignment(a: RNA, b: RNA):
     alignments = aligner.align(a.sequence, b.sequence)
     shortest: list[Alignment] = []
     shortest_len = float('inf')
@@ -109,10 +109,13 @@ def get_alignent(a: RNA, b: RNA):
         if alignment.length < shortest_len:
             shortest.clear()
             shortest_len = alignment.length
+            shortest.append(alignment)
+        elif alignment.length == shortest_len:
+            shortest.append(alignment)
     return shortest[random.randint(0, len(shortest) - 1)]
 
 def build_crossover_sequence(a: RNA, b: RNA):
-    alignment = get_alignent(a, b)
+    alignment = get_alignment(a, b)
     sequence: list[str] = []
     block_sources: list[int]
     coords = alignment.coordinates
