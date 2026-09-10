@@ -1,0 +1,52 @@
+Bootstrap: docker
+From: rocm/pytorch:rocm7.1_ubuntu22.04_py3.10_pytorch_release_2.6.0
+
+%post
+    set -eux
+    export DEBIAN_FRONTEND=noninteractive
+
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        git ca-certificates build-essential
+    rm -rf /var/lib/apt/lists/*
+
+    python3 -m pip install --upgrade --no-cache-dir pip
+
+    cd /opt
+    git clone https://github.com/MarioCatalano99/Coral.git
+    cd Coral
+
+    python3 -m pip install --no-cache-dir \
+        accelerate==1.12.0 \
+        datasets==4.4.1 \
+        einops==0.8.1 \
+        huggingface-hub==0.36.0 \
+        matplotlib==3.10.8 \
+        numpy==2.2.6 \
+        pandas==2.3.3 \
+        peft==0.18.0 \
+        pyarrow==22.0.0 \
+        pyyaml==6.0.3 \
+        safetensors==0.7.0 \
+        scikit-learn==1.7.2 \
+        scipy==1.15.3 \
+        seaborn==0.13.2 \
+        statsmodels==0.14.6 \
+        tokenizers==0.22.1 \
+        tqdm==4.67.1 \
+        transformers==4.57.3
+
+    python3 -m pip install --no-cache-dir -e ./
+
+    bash scripts/download_dnabert_weights.sh
+
+    mkdir checkpoints
+    wget https://zenodo.org/records/21748220/files/coral-epoch-9.tar.gz
+    tar -xzf coral-epoch-9.tar.gz -C checkpoints
+    rm coral-epoch-9.tar.gz
+
+%environment
+    export PYTHONPATH=/opt/Coral:$PYTHONPATH
+
+%runscript
+    exec python3 /opt/Coral/scripts/predict.py "$@"
