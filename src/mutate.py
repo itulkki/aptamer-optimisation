@@ -157,7 +157,7 @@ def find_primer_position(a_pos: int, b_pos: int, a_block: int, b_block: int, blo
     elif block_sources[b_block] == 1:
         return b_pos - int(coords[1, b_block]) + offsets[b_block]
     else:
-        return offsets[a_block + b_block // 2]
+        return offsets[(a_block + b_block) // 2]
 
 def find_primer_positions(a: RNA, b: RNA, block_sources: list[int], coords: np.ndarray, offsets: list[int]):
     a_blocks = find_primer_border_blocks(a, coords[0, :])
