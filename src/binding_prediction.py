@@ -27,7 +27,8 @@ def predict_binding(population: List[RNA], targets: List[Protein], generation_nu
     archive_ending = f'gen_{generation_num}_{math.floor(time.time())}'
     archive_csv = f'{config["archive_dir"]}/coral_output_{archive_ending}.csv'
     archive_tar = f'{config["archive_dir"]}/coral_outputs_{archive_ending}.tar.gz'
-    os.makedirs(output_csv, exist_ok=True)
+    os.makedirs(output_dir, exist_ok=True)
+    os.makedirs(input_dir, exist_ok=True)
 
     stopwatch.start('forming rna-prot pairs')
     pairs = pair_rna_prot(population, targets)
@@ -84,7 +85,7 @@ def write_input_csvs(pairs: List[Tuple[RNA, Protein]], input_csvs: str):
 def launch_coral_instance(input_csv: str, output_csv: str, coral_container: str, bind_path: str, gpu: str, output_dir: str):
     env = os.environ.copy()
     env['CUDA_VISIBLE_DEVICES'] = gpu
-    log_file = open(f'{output_dir}/boltz_{gpu}.log', 'a')
+    log_file = open(f'{output_dir}/coral_{gpu}.log', 'a')
     process = subprocess.Popen(
         [
             shutil.which('singularity'), 'run',
