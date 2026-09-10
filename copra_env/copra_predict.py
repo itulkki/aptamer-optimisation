@@ -210,7 +210,7 @@ def write_upstream_configuration(
     }
     run_configuration = {
         "seed": 42,
-        "num_folds": len(checkpoint_files),
+        "num_folds": 1,
         "ckpts": [str(checkpoint) for checkpoint in checkpoint_files],
         "output_dir": str(paths.upstream_output_directory),
         "wandb": False,
