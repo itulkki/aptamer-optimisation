@@ -53,6 +53,7 @@ class RNA:
         assert(type(parents) == list and all(type(e) == str for e in parents))
         assert(mutation is None or type(mutation) == str)
         assert(scores is None or isinstance(scores, SequenceScore))
+        assert(start_primer_len + end_primer_len <= len(sequence))
         self.id = id
         self.sequence = sequence
         self.start_primer_end = start_primer_len
