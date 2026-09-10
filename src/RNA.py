@@ -3,6 +3,10 @@ import json
 
 class SequenceScore:
     def __init__(self, target_binding_score: float, antitarget_binding_score: float, similarity_score: float, length_score: float):
+        assert(type(target_binding_score) == float)
+        assert(type(antitarget_binding_score) == float)
+        assert(type(similarity_score) == float)
+        assert(type(length_score) == float)
         self.targete_binding_score = target_binding_score
         self.antitarget_binding_score = antitarget_binding_score
         self.similarity_score = similarity_score
@@ -42,6 +46,13 @@ class RNA:
         self, id: str, sequence: str, start_primer_len: int, end_primer_len: int,
         parents: List[str] = [], mutation: Optional[str] = None, scores: Optional[SequenceScore] = None
     ):
+        assert(type(id) == str)
+        assert(type(sequence) == str)
+        assert(type(start_primer_len) == int)
+        assert(type(end_primer_len) == int)
+        assert(type(parents) == list and all(type(e) == str for e in parents))
+        assert(mutation is None or type(mutation) == str)
+        assert(scores is None or isinstance(scores, SequenceScore))
         self.id = id
         self.sequence = sequence
         self.start_primer_end = start_primer_len

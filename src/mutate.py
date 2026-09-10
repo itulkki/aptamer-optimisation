@@ -117,7 +117,7 @@ def get_alignment(a: RNA, b: RNA):
 def build_crossover_sequence(a: RNA, b: RNA):
     alignment = get_alignment(a, b)
     sequence: list[str] = []
-    block_sources: list[int]
+    block_sources: list[int] = []
     coords = alignment.coordinates
     sources = (a, b)
     for i in range(coords.shape[1] - 1):
@@ -134,9 +134,12 @@ def get_offsets(sequence: list[str]):
     for part in sequence:
         offsets.append(acc)
         acc += len(part)
-    return acc
+    return offsets
 
 def find_primer_border_blocks(rna: RNA, coords: np.ndarray):
+    """
+    Find the alignment blocks inside which the start and end primer border indices are.
+    """
     start_primer_end = -1
     end_primer_start = -1
     for i in range(len(coords) - 1):
@@ -150,15 +153,15 @@ def find_primer_border_blocks(rna: RNA, coords: np.ndarray):
 
 def find_primer_position(a_pos: int, b_pos: int, a_block: int, b_block: int, block_sources: list[int], coords: np.ndarray, offsets: list[int]):
     if block_sources[a_block] == 0:
-        return a_pos - coords[0, a_block] + offsets[a_block]
+        return a_pos - int(coords[0, a_block]) + offsets[a_block]
     elif block_sources[b_block] == 1:
-        return b_pos - coords[1, b_block] + offsets[b_block]
+        return b_pos - int(coords[1, b_block]) + offsets[b_block]
     else:
-        return offsets[a_block + b_block // 2 + 1]
+        return offsets[a_block + b_block // 2]
 
 def find_primer_positions(a: RNA, b: RNA, block_sources: list[int], coords: np.ndarray, offsets: list[int]):
-    a_blocks = find_primer_border_blocks(a, coords[0:])
-    b_blocks = find_primer_border_blocks(b, coords[1:])
+    a_blocks = find_primer_border_blocks(a, coords[0, :])
+    b_blocks = find_primer_border_blocks(b, coords[1, :])
     start_primer_end = find_primer_position(a.start_primer_end, b.start_primer_end, a_blocks[0], b_blocks[0], block_sources, coords, offsets)
     end_primer_start = find_primer_position(a.end_primer_start, b.end_primer_start, a_blocks[1], b_blocks[1], block_sources, coords, offsets)
     return start_primer_end, end_primer_start
@@ -189,7 +192,7 @@ def choose_index(p: np.ndarray):
 def generate_sample(population: list[RNA], index: int):
     mutation_num = choose_index(probs) if len(population) > 1 else choose_index(probs_without_crossover)
     if mutation_num == 3:
-        other_index = random.randint(0, len(population) - 1)
+        other_index = random.randint(0, len(population) - 2)
         if other_index >= index:
             other_index += 1
         return crossover(population[index], population[other_index])

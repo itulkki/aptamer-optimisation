@@ -2,6 +2,8 @@ import json
 
 class Protein:
     def __init__(self, id: str, sequence: str):
+        assert(type(id) == str)
+        assert(type(sequence) == str)
         self.id = id
         self.sequence = sequence
 

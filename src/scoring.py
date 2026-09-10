@@ -38,17 +38,17 @@ def calc_similarity_matrix(population: list[str]):
             matrix[j, i] = score
     return matrix
 
-def score_target_binding(population: list[RNA], targets: list[Protein], binding_results: dict[str, dict[str, float]]):
+def score_target_binding(population: list[RNA], targets: list[Protein], binding_results: dict[str, dict[str, float]]) -> np.ndarray:
     results = build_results_matrix(population, targets, binding_results)
     scores = (results.min(axis=1) * (-1) - 5) * 0.125
     return scores
 
-def score_antitarget_binding(population: list[RNA], antitargets: list[Protein], binding_results: dict[str, dict[str, float]]):
+def score_antitarget_binding(population: list[RNA], antitargets: list[Protein], binding_results: dict[str, dict[str, float]]) -> np.ndarray:
     results = build_results_matrix(population, antitargets, binding_results)
     scores = 1 - (results.mean(axis=1) + 5) * 0.125
     return scores
 
-def score_similarity(population: list[RNA]):
+def score_similarity(population: list[RNA]) -> np.ndarray:
     similarity_matrix = calc_similarity_matrix([r.sequence for r in population])
     scores = similarity_matrix.sum(axis=1) * (1 / similarity_matrix.shape[0] - 1)
     return scores
@@ -59,10 +59,10 @@ def score_length(population: list[RNA]):
     return scores
 
 def score_population(population: list[RNA], targets: list[Protein], antitargets: list[Protein], binding_results: dict[str, dict[str, float]]):
-    target_binding_scores = score_target_binding(population, targets, binding_results)
-    antitarget_binding_scores = score_antitarget_binding(population, antitargets, binding_results)
-    similarity_scores = score_similarity(population)
-    length_scores = score_length(population)
+    target_binding_scores = score_target_binding(population, targets, binding_results).tolist()
+    antitarget_binding_scores = score_antitarget_binding(population, antitargets, binding_results).tolist()
+    similarity_scores = score_similarity(population).tolist()
+    length_scores = score_length(population).tolist()
     for i, rna in enumerate(population):
         rna.scores = SequenceScore(
             target_binding_scores[i],
