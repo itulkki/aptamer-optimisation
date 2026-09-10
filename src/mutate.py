@@ -164,6 +164,11 @@ def find_primer_positions(a: RNA, b: RNA, block_sources: list[int], coords: np.n
     b_blocks = find_primer_border_blocks(b, coords[1, :])
     start_primer_end = find_primer_position(a.start_primer_end, b.start_primer_end, a_blocks[0], b_blocks[0], block_sources, coords, offsets)
     end_primer_start = find_primer_position(a.end_primer_start, b.end_primer_start, a_blocks[1], b_blocks[1], block_sources, coords, offsets)
+    if end_primer_start < start_primer_end:
+        # a stupid solution but at this point the primer borders have already lost their meaning
+        tmp = end_primer_start
+        end_primer_start = start_primer_end
+        start_primer_end = tmp
     return start_primer_end, end_primer_start
 
 def crossover(a: RNA, b: RNA):
