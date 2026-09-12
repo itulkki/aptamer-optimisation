@@ -1,11 +1,11 @@
 from RNA import RNA
-from Bio import Align
-from Bio.Align import Alignment
 import random
 import numpy as np
 import sequence_db
 from reporting import report
 from State import State
+from needleman_wunsch import align
+from typing import List, Optional
 
 deletion_prob = 0.4
 insertion_prob = 0.15
@@ -21,8 +21,6 @@ def generate_new_id() -> str:
     global last_rna_id
     last_rna_id += 1
     return str(last_rna_id)
-
-aligner = Align.PairwiseAligner(mode='global')
 
 def generate_nucleotides(count: int):
     choices = ['A', 'C', 'D', 'U']
@@ -101,24 +99,11 @@ def substitution(rna: RNA):
     index = random.randint(0, rna.length - length)
     return substitute_nucleotides(rna, index, length)
 
-def get_alignment(a: RNA, b: RNA):
-    alignments = aligner.align(a.sequence, b.sequence)
-    shortest: list[Alignment] = []
-    shortest_len = float('inf')
-    for alignment in alignments:
-        if alignment.length < shortest_len:
-            shortest.clear()
-            shortest_len = alignment.length
-            shortest.append(alignment)
-        elif alignment.length == shortest_len:
-            shortest.append(alignment)
-    return shortest[random.randint(0, len(shortest) - 1)]
-
 def build_crossover_sequence(a: RNA, b: RNA):
-    alignment = get_alignment(a, b)
-    sequence: list[str] = []
-    block_sources: list[int] = []
-    coords = alignment.coordinates
+    alignment = align(a.sequence, b.sequence)
+    sequence: List[str] = []
+    block_sources: List[int] = []
+    coords = np.array(alignment[1])
     sources = (a, b)
     for i in range(coords.shape[1] - 1):
         source = random.randint(0, 1)
@@ -128,7 +113,7 @@ def build_crossover_sequence(a: RNA, b: RNA):
         block_sources.append(source)
     return sequence, block_sources, coords
 
-def get_offsets(sequence: list[str]):
+def get_offsets(sequence: List[str]):
     acc = 0
     offsets = []
     for part in sequence:
@@ -151,7 +136,7 @@ def find_primer_border_blocks(rna: RNA, coords: np.ndarray):
             end_primer_start = i
     return start_primer_end, end_primer_start
 
-def find_primer_position(a_pos: int, b_pos: int, a_block: int, b_block: int, block_sources: list[int], coords: np.ndarray, offsets: list[int]):
+def find_primer_position(a_pos: int, b_pos: int, a_block: int, b_block: int, block_sources: List[int], coords: np.ndarray, offsets: List[int]):
     if block_sources[a_block] == 0:
         return a_pos - int(coords[0, a_block]) + offsets[a_block]
     elif block_sources[b_block] == 1:
@@ -159,7 +144,7 @@ def find_primer_position(a_pos: int, b_pos: int, a_block: int, b_block: int, blo
     else:
         return offsets[(a_block + b_block) // 2]
 
-def find_primer_positions(a: RNA, b: RNA, block_sources: list[int], coords: np.ndarray, offsets: list[int]):
+def find_primer_positions(a: RNA, b: RNA, block_sources: List[int], coords: np.ndarray, offsets: List[int]):
     a_blocks = find_primer_border_blocks(a, coords[0, :])
     b_blocks = find_primer_border_blocks(b, coords[1, :])
     start_primer_end = find_primer_position(a.start_primer_end, b.start_primer_end, a_blocks[0], b_blocks[0], block_sources, coords, offsets)
@@ -194,7 +179,7 @@ def choose_index(p: np.ndarray):
             return i
         i += 1
 
-def generate_sample(population: list[RNA], index: int):
+def generate_sample(population: List[RNA], index: int):
     mutation_num = choose_index(probs) if len(population) > 1 else choose_index(probs_without_crossover)
     if mutation_num == 3:
         other_index = random.randint(0, len(population) - 2)
@@ -203,7 +188,7 @@ def generate_sample(population: list[RNA], index: int):
         return crossover(population[index], population[other_index])
     return (deletion, insertion, substitution)[mutation_num](population[index])
 
-def get_new_rna(population: list[RNA], force_use_index: int | None = None):
+def get_new_rna(population: List[RNA], force_use_index: Optional[int] = None):
     if force_use_index is None:
         force_use_index = random.randint(0, len(population) - 1)
     for _ in range(10):
@@ -213,20 +198,20 @@ def get_new_rna(population: list[RNA], force_use_index: int | None = None):
         report(f'rejecting already explored rna:\n{repr(rna)}')
     raise Exception('too many rna collisions')
 
-def generate_forced_mutations(population: list[RNA], forced_samples_per_rna: int):
-    new_population: list[RNA] = []
+def generate_forced_mutations(population: List[RNA], forced_samples_per_rna: int):
+    new_population: List[RNA] = []
     for i in range(len(population)):
         for _ in range(forced_samples_per_rna):
             new_population.append(get_new_rna(population, i))
     return new_population
 
-def generate_random_mutations(population: list[RNA], count: int):
+def generate_random_mutations(population: List[RNA], count: int):
     new_population = []
     for _ in range(count):
         new_population.append(get_new_rna(population))
     return new_population
 
-def generate_mutations(population: list[RNA], samples: int, state: State):
+def generate_mutations(population: List[RNA], samples: int, state: State):
     global last_rna_id
     assert(len(population) > 0)
     last_rna_id = state.last_rna_id

@@ -1,17 +1,17 @@
-import sys
 import os
 from RNA import RNA
-from main import load_state, save_state, load_config
+from State import State
+from custom_types import Config
 from binding_prediction import read_coral_results, get_output_csv_location
 from scoring import score_population, get_binding_score, get_total_score
 from stopwatch import Stopwatch
 import math
 from mutate import generate_mutations
 import time
-from reporting import set_report_file
+from typing import Dict, List
 
-def copra_results_to_nested_dicts(results: dict[str, float]):
-    out: dict[str, dict[str, float]] = dict()
+def copra_results_to_nested_dicts(results: Dict[str, float]):
+    out: Dict[str, Dict[str, float]] = dict()
     for key, value in results.items():
         rna_id, prot_id = key.split('_')
         if rna_id not in out:
@@ -19,11 +19,11 @@ def copra_results_to_nested_dicts(results: dict[str, float]):
         out[rna_id][prot_id] = value
     return out
 
-def archive_population(file: str, population: list[RNA]):
+def archive_population(file: str, population: List[RNA]):
     with open(file, 'w') as f:
         f.write('\n'.join(r.to_json() for r in population))
 
-def select_fittest(population: list[RNA], count: int):
+def select_fittest(population: List[RNA], count: int):
     if count >= len(population):
         print('keeping the entire population')
         return population
@@ -35,12 +35,8 @@ def select_fittest(population: list[RNA], count: int):
         new_population.add(population.pop())
     return list(new_population)
 
-def main(args: list[str]):
+def score_and_mutate(state: State, config: Config):
     stopwatch = Stopwatch()
-    config = load_config()
-    state = load_state()
-
-    set_report_file(state.report_file)
 
     stopwatch.start('reading Coral predictions')
     results = read_coral_results(get_output_csv_location(config))
@@ -68,8 +64,3 @@ def main(args: list[str]):
     stopwatch.start('removing Coral output csv')
     os.remove(get_output_csv_location(config))
     stopwatch.stop()
-
-    save_state(state)
-
-if __name__ == '__main__':
-    main(sys.argv)

@@ -1,6 +1,8 @@
+from typing import Set
+
 db_file = 'data/sequence_db.txt'
 
-db: set[str] = set()
+db: Set[str] = set()
 try:
     with open(db_file, 'r') as f:
         db = set(seq.strip() for seq in f.readlines())

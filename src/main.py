@@ -7,8 +7,8 @@ from custom_types import Config
 import json
 from typing import List
 from State import State
-import subprocess
 import reporting
+from score_and_mutate import score_and_mutate
 
 def load_config() -> Config:
     with open('./config.json', 'r') as f:
@@ -53,16 +53,6 @@ def get_state():
         save_state(state)
         return state
 
-def launch_score_and_mutate(biopython_container: str, bind_path: str):
-    res = subprocess.run([
-        'singularity', 'run',
-        '--bind', bind_path,
-        biopython_container,
-        'python3', 'src/score_and_mutate.py'
-    ])
-    if res.returncode != 0:
-        raise Exception(f'score and mutate step exited with non-zero code {res.returncode}')
-
 def main(args: List[str]):
     config = load_config()
     state = get_state()
@@ -79,8 +69,7 @@ def main(args: List[str]):
             predict_binding(state.population, state.targets + state.antitargets, state.generation, config)
             state.step += 1
         elif state.step == 2:
-            launch_score_and_mutate(config['biopython_container'], config['singularity_bind_path'])
-            state = load_state()
+            score_and_mutate(state, config)
             state.step = 1
             state.generation += 1
         save_state(state)
