@@ -150,3 +150,35 @@ int needleman_wunsch(const char* const a, const char* const b, Result* const res
 void free_result(Result* result){
     free(result->coords);
 }
+
+int score(const char* const a, const char* const b, float* const score){
+    const int n_row = (int)strlen(a) + 1;
+    const int n_col = (int)strlen(b) + 1;
+    float* const matrix = malloc((size_t)n_row * (size_t)n_col * sizeof(int));
+    if(!matrix) return 1;
+    for(int i = 0; i < n_row; i++){
+        for(int j = 0; j < n_col; j++){
+            const int index = to_index(i, j, n_col);
+            if(index == 0){
+                matrix[0] = 0;
+            }else if(i == 0){
+                matrix[index] = matrix[to_index(i, j - 1, n_col)] - 1;
+            }else if(j == 0){
+                matrix[index] = matrix[to_index(i - 1, j, n_col)] - 1;
+            }else{
+                const int match = (a[i - 1] == b[j - 1]);
+                const int up_score = matrix[to_index(i - 1, j, n_col)] - 1;
+                const int left_score = matrix[to_index(i, j - 1, n_col)] - 1;
+                const int diagonal_score = matrix[to_index(i - 1, j - 1, n_col)] + (match ? 1 : -1);
+                if(diagonal_score >= up_score && diagonal_score >= left_score){
+                    matrix[index] = diagonal_score;
+                }else if(up_score > left_score){
+                    matrix[index] = up_score;
+                }else{
+                    matrix[index] = left_score;
+                }
+            }
+        }
+    }
+    *score = matrix[n_row * n_col - 1];
+}
