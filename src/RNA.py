@@ -7,14 +7,14 @@ class SequenceScore:
         assert(type(antitarget_binding_score) == float)
         assert(type(similarity_score) == float)
         assert(type(length_score) == float)
-        self.targete_binding_score = target_binding_score
+        self.target_binding_score = target_binding_score
         self.antitarget_binding_score = antitarget_binding_score
         self.similarity_score = similarity_score
         self.length_score = length_score
 
     def to_dict(self):
         return {
-            'target_binding_score': self.targete_binding_score,
+            'target_binding_score': self.target_binding_score,
             'antitarget_binding_score': self.antitarget_binding_score,
             'similarity_score': self.similarity_score,
             'length_score': self.length_score
@@ -33,7 +33,7 @@ class SequenceScore:
         properties = []
         for property, value in self.to_dict().items():
             properties.append(f'{property}={repr(value)}')
-            return f'SequenceScore({", ".join(properties)})'
+        return f'SequenceScore({", ".join(properties)})'
 
 class RNA:
     """

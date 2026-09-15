@@ -7,10 +7,10 @@ from State import State
 from needleman_wunsch import align
 from typing import List, Optional
 
-deletion_prob = 0.4
-insertion_prob = 0.15
+deletion_prob = 0.25
+insertion_prob = 0.25
 substitution_prob = 0.25
-crossover_prob = 0.2
+crossover_prob = 0.25
 
 probs = np.array([deletion_prob, insertion_prob, substitution_prob, crossover_prob])
 probs_without_crossover = np.array([deletion_prob, insertion_prob, substitution_prob])
@@ -188,36 +188,39 @@ def generate_sample(population: List[RNA], index: int):
         return crossover(population[index], population[other_index])
     return (deletion, insertion, substitution)[mutation_num](population[index])
 
-def get_new_rna(population: List[RNA], force_use_index: Optional[int] = None):
+def get_new_rna(population: list[RNA], min_rna_len: int, force_use_index: int | None = None):
     if force_use_index is None:
         force_use_index = random.randint(0, len(population) - 1)
     for _ in range(10):
         rna = generate_sample(population, force_use_index)
-        if not sequence_db.has(rna.sequence):
+        if sequence_db.has(rna.sequence):
+            report(f'rejecting already explored rna:\n{repr(rna)}')
+        elif rna.length < min_rna_len:
+            report(f'rejecting too short rna:\n{repr(rna)}')
+        else:
             return rna
-        report(f'rejecting already explored rna:\n{repr(rna)}')
     raise Exception('too many rna collisions')
 
-def generate_forced_mutations(population: List[RNA], forced_samples_per_rna: int):
-    new_population: List[RNA] = []
+def generate_forced_mutations(population: list[RNA], forced_samples_per_rna: int, min_rna_len: int):
+    new_population: list[RNA] = []
     for i in range(len(population)):
         for _ in range(forced_samples_per_rna):
-            new_population.append(get_new_rna(population, i))
+            new_population.append(get_new_rna(population, min_rna_len, i))
     return new_population
 
-def generate_random_mutations(population: List[RNA], count: int):
+def generate_random_mutations(population: list[RNA], count: int, min_rna_len: int):
     new_population = []
     for _ in range(count):
-        new_population.append(get_new_rna(population))
+        new_population.append(get_new_rna(population, min_rna_len))
     return new_population
 
-def generate_mutations(population: List[RNA], samples: int, state: State):
+def generate_mutations(population: list[RNA], samples: int, state: State, min_rna_len: int):
     global last_rna_id
     assert(len(population) > 0)
     last_rna_id = state.last_rna_id
     samples_per_rna = samples // len(population)
-    new_population = generate_forced_mutations(population, round(samples_per_rna / 3))
-    new_population += generate_random_mutations(population, samples - len(new_population))
+    new_population = generate_forced_mutations(population, round(samples_per_rna / 3), min_rna_len)
+    new_population += generate_random_mutations(population, samples - len(new_population), min_rna_len)
     sequence_db.save()
     state.last_rna_id = last_rna_id
     return new_population

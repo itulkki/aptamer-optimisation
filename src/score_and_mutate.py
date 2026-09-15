@@ -57,7 +57,7 @@ def score_and_mutate(state: State, config: Config):
     stopwatch.stop()
 
     stopwatch.start('generating new mutations')
-    new_population = generate_mutations(fittest, config['population_size'], state)
+    new_population = fittest + generate_mutations(fittest, config['population_size'], state, config['min_rna_len'])
     stopwatch.stop()
     state.population = new_population
 

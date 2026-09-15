@@ -12,7 +12,8 @@ try:
         'copra_weights_path': str,
         'singularity_bind_path': str,
         'fittest_count': int,
-        'population_size': int
+        'population_size': int,
+        'min_rna_len': int
     })
 except:
     from typing import Dict
