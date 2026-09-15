@@ -188,7 +188,7 @@ def generate_sample(population: List[RNA], index: int):
         return crossover(population[index], population[other_index])
     return (deletion, insertion, substitution)[mutation_num](population[index])
 
-def get_new_rna(population: list[RNA], min_rna_len: int, force_use_index: Optional[int] = None):
+def get_new_rna(population: List[RNA], min_rna_len: int, force_use_index: Optional[int] = None):
     if force_use_index is None:
         force_use_index = random.randint(0, len(population) - 1)
     for _ in range(10):
@@ -201,20 +201,20 @@ def get_new_rna(population: list[RNA], min_rna_len: int, force_use_index: Option
             return rna
     raise Exception('too many rna collisions')
 
-def generate_forced_mutations(population: list[RNA], forced_samples_per_rna: int, min_rna_len: int):
-    new_population: list[RNA] = []
+def generate_forced_mutations(population: List[RNA], forced_samples_per_rna: int, min_rna_len: int):
+    new_population: List[RNA] = []
     for i in range(len(population)):
         for _ in range(forced_samples_per_rna):
             new_population.append(get_new_rna(population, min_rna_len, i))
     return new_population
 
-def generate_random_mutations(population: list[RNA], count: int, min_rna_len: int):
+def generate_random_mutations(population: List[RNA], count: int, min_rna_len: int):
     new_population = []
     for _ in range(count):
         new_population.append(get_new_rna(population, min_rna_len))
     return new_population
 
-def generate_mutations(population: list[RNA], samples: int, state: State, min_rna_len: int):
+def generate_mutations(population: List[RNA], samples: int, state: State, min_rna_len: int):
     global last_rna_id
     assert(len(population) > 0)
     last_rna_id = state.last_rna_id

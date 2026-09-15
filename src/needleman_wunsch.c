@@ -181,4 +181,5 @@ int score(const char* const a, const char* const b, float* const score){
         }
     }
     *score = matrix[n_row * n_col - 1];
+    return 0;
 }

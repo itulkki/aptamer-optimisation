@@ -48,7 +48,7 @@ def score_and_mutate(state: State, config: Config):
     stopwatch.stop()
 
     stopwatch.start('archiving population')
-    archive_file = f'{config["archive_dir"]}/generation_{state.generation}_{math.floor(time.time())}.txt'
+    archive_file = f'{config["archive_dir"]}/generation_{state.generation}_{math.floor(time.time())}.jsonl'
     archive_population(archive_file, state.population)
     stopwatch.stop()
 
