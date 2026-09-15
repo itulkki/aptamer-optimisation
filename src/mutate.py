@@ -188,7 +188,7 @@ def generate_sample(population: List[RNA], index: int):
         return crossover(population[index], population[other_index])
     return (deletion, insertion, substitution)[mutation_num](population[index])
 
-def get_new_rna(population: list[RNA], min_rna_len: int, force_use_index: int | None = None):
+def get_new_rna(population: list[RNA], min_rna_len: int, force_use_index: Optional[int] = None):
     if force_use_index is None:
         force_use_index = random.randint(0, len(population) - 1)
     for _ in range(10):
