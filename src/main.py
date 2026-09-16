@@ -2,6 +2,8 @@ import sys
 import os
 from RNA import RNA
 from Protein import Protein
+from structure_prediction import predict_structures
+from binding_affinity_prediction import predict_binding_affinities
 from binding_prediction import predict_binding
 from custom_types import Config
 import json
@@ -53,6 +55,35 @@ def get_state():
         save_state(state)
         return state
 
+def coral_program_loop(config: Config, state: State):
+    while True:
+        if state.step == 1:
+            predict_binding(state.population, state.targets + state.antitargets, state.generation, config)
+            state.step += 1
+        elif state.step == 2:
+            score_and_mutate(state, config)
+            state.step = 1
+            state.generation += 1
+        else:
+            raise Exception(f'Unrecognized step: {state.step}')
+        save_state(state)
+
+def copra_program_loop(config: Config, state: State):
+    while True:
+        if state.step == 1:
+            predict_structures(state.population, state.targets + state.antitargets, state.generation, config)
+            state.step += 1
+        elif state.step == 2:
+            predict_binding_affinities(state.population, state.targets + state.antitargets, state.generation, config)
+            state.step += 1
+        elif state.step == 3:
+            score_and_mutate(state, config)
+            state.step = 1
+            state.generation += 1
+        else:
+            raise Exception(f'Unrecognized step: {state.step}')
+        save_state(state)
+
 def main(args: List[str]):
     config = load_config()
     state = get_state()
@@ -64,15 +95,7 @@ def main(args: List[str]):
 
     reporting.report('session start')
 
-    while True:
-        if state.step == 1:
-            predict_binding(state.population, state.targets + state.antitargets, state.generation, config)
-            state.step += 1
-        elif state.step == 2:
-            score_and_mutate(state, config)
-            state.step = 1
-            state.generation += 1
-        save_state(state)
+    (copra_program_loop if config['use_copra'] else coral_program_loop)(config, state)
 
 if __name__ == '__main__':
     main(sys.argv)

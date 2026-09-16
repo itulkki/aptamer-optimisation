@@ -13,7 +13,8 @@ try:
         'singularity_bind_path': str,
         'fittest_count': int,
         'population_size': int,
-        'min_rna_len': int
+        'min_rna_len': int,
+        "use_copra": bool
     })
 except:
     from typing import Dict

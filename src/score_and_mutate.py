@@ -2,7 +2,8 @@ import os
 from RNA import RNA
 from State import State
 from custom_types import Config
-from binding_prediction import read_coral_results, get_output_csv_location
+import binding_prediction as coral
+import binding_affinity_prediction as copra
 from scoring import score_population, get_binding_score, get_total_score
 from stopwatch import Stopwatch
 import math
@@ -10,7 +11,7 @@ from mutate import generate_mutations
 import time
 from typing import Dict, List
 
-def copra_results_to_nested_dicts(results: Dict[str, float]):
+def binding_results_to_nested_dicts(results: Dict[str, float]):
     out: Dict[str, Dict[str, float]] = dict()
     for key, value in results.items():
         rna_id, prot_id = key.split('_')
@@ -38,9 +39,12 @@ def select_fittest(population: List[RNA], count: int):
 def score_and_mutate(state: State, config: Config):
     stopwatch = Stopwatch()
 
-    stopwatch.start('reading Coral predictions')
-    results = read_coral_results(get_output_csv_location(config))
-    results = copra_results_to_nested_dicts(results)
+    stopwatch.start('reading binding predictions')
+    if config['use_copra']:
+        results = copra.read_copra_results(copra.get_output_csv_location(config))
+    else:
+        results = coral.read_coral_results(coral.get_output_csv_location(config))
+    results = binding_results_to_nested_dicts(results)
     stopwatch.stop()
 
     stopwatch.start('scoring population')
@@ -61,6 +65,9 @@ def score_and_mutate(state: State, config: Config):
     stopwatch.stop()
     state.population = new_population
 
-    stopwatch.start('removing Coral output csv')
-    os.remove(get_output_csv_location(config))
+    stopwatch.start('removing binding prediction output csv')
+    if config['use_copra']:
+        os.remove(copra.get_output_csv_location(config))
+    else:
+        os.remove(coral.get_output_csv_location(config))
     stopwatch.stop()

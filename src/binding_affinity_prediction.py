@@ -91,5 +91,5 @@ def read_copra_results(output_csv: str):
             parts = line.split(',')
             id = parts[0]
             affinity = float(parts[6])
-            results[id] = affinity
+            results[id] = (-affinity - 5) * 0.125
     return results
