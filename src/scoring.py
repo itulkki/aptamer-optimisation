@@ -33,7 +33,9 @@ def calc_similarity_matrix(population: List[str]):
     matrix: np.ndarray = np.zeros((size, size), dtype=np.float64)
     for i in range(0, size):
         for j in range(i + 1, size):
-            score = align(population[i], population[j])[0] / max(len(population[i]), len(population[j]))
+            score = align(population[i], population[j])[0]
+            score /= max(len(population[i]), len(population[j])) * (-2)
+            score += 0.5
             matrix[i, j] = score
             matrix[j, i] = score
     return matrix
@@ -49,8 +51,10 @@ def score_antitarget_binding(population: List[RNA], antitargets: List[Protein], 
     return scores
 
 def score_similarity(population: List[RNA]) -> np.ndarray:
+    if len(population) == 1:
+        return np.array([0.5], dtype=np.float64)
     similarity_matrix = calc_similarity_matrix([r.sequence for r in population])
-    scores = similarity_matrix.sum(axis=1) * (1 / similarity_matrix.shape[0] - 1)
+    scores = similarity_matrix.sum(axis=1) * (1 / (similarity_matrix.shape[0] - 1))
     return scores
 
 def score_length(population: List[RNA]):
