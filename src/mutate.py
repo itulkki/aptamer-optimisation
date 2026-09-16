@@ -85,7 +85,7 @@ def deletion(rna: RNA):
         index = position - rna.start_primer_len - 1
     else:
         index = max(0, (position - rna.start_primer_len * 2 - rna.center_len) // 2 + rna.start_primer_len + rna.center_len - 1)
-    length = random.randint(1, min(5, rna.length - index))
+    length = random.randint(1, min(3, rna.length - index))
     return delete_nucleotides(rna, index, length)
 
 def insertion(rna: RNA):
