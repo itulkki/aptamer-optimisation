@@ -59,7 +59,7 @@ def score_similarity(population: List[RNA]) -> np.ndarray:
 
 def score_length(population: List[RNA]):
     scores: np.ndarray = np.array([len(r) for r in population], dtype=np.float64)
-    scores = 20 / scores.clip(min=20)
+    scores = 30 / scores.clip(min=30)
     return scores
 
 def score_population(population: List[RNA], targets: List[Protein], antitargets: List[Protein], binding_results: Dict[str, Dict[str, float]]):
