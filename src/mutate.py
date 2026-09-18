@@ -78,13 +78,14 @@ def substitute_nucleotides(rna: RNA, index: int, length: int):
     )
 
 def deletion(rna: RNA):
-    position = random.randint(1, rna.length + rna.start_primer_len + rna.end_primer_len)
-    if position <= rna.start_primer_len * 2:
-        index = max(0, position // 2 - 1)
-    elif position <= rna.start_primer_len * 2 + rna.center_len:
-        index = position - rna.start_primer_len - 1
-    else:
-        index = max(0, (position - rna.start_primer_len * 2 - rna.center_len) // 2 + rna.start_primer_len + rna.center_len - 1)
+    #position = random.randint(1, rna.length + rna.start_primer_len + rna.end_primer_len)
+    #if position <= rna.start_primer_len * 2:
+    #    index = max(0, position // 2 - 1)
+    #elif position <= rna.start_primer_len * 2 + rna.center_len:
+    #    index = position - rna.start_primer_len - 1
+    #else:
+    #    index = max(0, (position - rna.start_primer_len * 2 - rna.center_len) // 2 + rna.start_primer_len + rna.center_len - 1)
+    index = random.randint(0, rna.length - 1)
     length = random.randint(1, min(3, rna.length - index))
     return delete_nucleotides(rna, index, length)
 
