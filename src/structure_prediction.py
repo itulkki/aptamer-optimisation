@@ -9,10 +9,10 @@ import tarfile
 import time
 from custom_types import Config
 from stopwatch import Stopwatch
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 from io import TextIOWrapper
 
-def predict_structures(population: List[RNA], targets: List[Protein], generation_num: int, config: Config):
+def predict_structures(population: List[RNA], targets: Optional[List[Protein]], generation_num: int, config: Config):
     stopwatch = Stopwatch()
     os.makedirs(config['tmp_dir'], exist_ok=True)
     input_root = f'{config["tmp_dir"]}/boltz_inputs'
@@ -26,7 +26,7 @@ def predict_structures(population: List[RNA], targets: List[Protein], generation
     os.makedirs(pdb_dir, exist_ok=True)
 
     stopwatch.start('preparing Boltz-2 inputs')
-    prepare_for_predicting(population, targets, input_dirs, config['msa_dir'])
+    prepare_for_predicting(population, targets, input_dirs, None if targets is None else config['msa_dir'])
     stopwatch.stop()
 
     stopwatch.start('predicting structures with Boltz-2')
@@ -46,10 +46,12 @@ def predict_structures(population: List[RNA], targets: List[Protein], generation
     shutil.rmtree(output_dir)
     stopwatch.stop()
 
-def write_yaml(path: str, rna_seq: str, prot_id: str, prot_seq: str, msa_dir: str):
+def write_yaml(path: str, rna_seq: str, prot_id: Optional[str], prot_seq: Optional[str], msa_dir: Optional[str]):
+    assert((prot_id is None) == (prot_seq is None) == (msa_dir is None))
     with open(path, 'w') as f:
         f.write(f'version: 1\nsequences:\n')
-        f.write(f'  - protein:\n      id: A\n      sequence: {prot_seq}\n      msa: {msa_dir}/{prot_id}.a3m\n')
+        if prot_id is not None:
+            f.write(f'  - protein:\n      id: A\n      sequence: {prot_seq}\n      msa: {msa_dir}/{prot_id}.a3m\n')
         f.write(f'  - rna:\n      id: B\n      sequence: {rna_seq}\n')
         f.write(f'      modifications:\n')
         for i, base in enumerate(rna_seq):
@@ -79,17 +81,22 @@ def divide_to_partitions(entries: list, partition_count: int):
         allocated += size
     return partitions
 
-def write_partition(pairs: List[Tuple[RNA, Protein]], input_dir: str, msa_dir: str):
+def write_partition(pairs: List[Tuple[RNA, Optional[Protein]]], input_dir: str, msa_dir: Optional[str]):
     if os.path.exists(input_dir):
-            shutil.rmtree(input_dir)
+        shutil.rmtree(input_dir)
     os.makedirs(input_dir)
     for rna, prot in pairs:
-        write_yaml(f'{input_dir}/{rna.id}_{prot.id}.yaml', rna.sequence, prot.id, prot.sequence, msa_dir)
+        if prot is None:
+            write_yaml(f'{input_dir}/{rna.id}.yaml', rna.sequence, None, None, None)
+        else:
+            write_yaml(f'{input_dir}/{rna.id}_{prot.id}.yaml', rna.sequence, prot.id, prot.sequence, msa_dir)
 
-def prepare_for_predicting(population: List[RNA], targets: List[Protein], input_dirs: List[str], msa_dir:str):
+def prepare_for_predicting(population: List[RNA], targets: Optional[List[Protein]], input_dirs: List[str], msa_dir: Optional[str]):
     partition_count = len(input_dirs)
-    pairs = pair_rna_prot(population, targets)
-    partitions = divide_to_partitions(pairs, partition_count)
+    partitions = divide_to_partitions(
+        [(r, None) for r in population] if targets is None else pair_rna_prot(population, targets),
+        partition_count
+    )
     for i in range(partition_count):
         write_partition(partitions[i], input_dirs[i], msa_dir)
 
