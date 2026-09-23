@@ -199,7 +199,7 @@ def get_new_rna(population: List[RNA], min_rna_len: int, force_use_index: Option
         elif sequence_db.has(rna.sequence):
             report(f'rejecting already explored rna: \n{repr(rna)}')
         else:
-            sequence_db.add(rna)
+            sequence_db.add(rna.sequence)
             return rna
     report('too many rna collisions')
     return None
