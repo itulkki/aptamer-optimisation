@@ -109,10 +109,11 @@ def program_loop(config: Config, state: State, start_time: float):
     last_generation_runtime = 0.0
 
     while True:
-        if state.generation > config['max_generations']:
+        if config['max_generations'] is not None and state.generation > config['max_generations']:
             reporting.report('max generations reached')
             break
-        if time.time() - start_time + last_generation_runtime * 1.2 > config['max_runtime_seconds']:
+        time_estimate = time.time() - start_time + last_generation_runtime * 1.2
+        if config['max_runtime_seconds'] is not None and time_estimate > config['max_runtime_seconds']:
             reporting.report('stopping due to time limit')
             break
         last_generation_runtime = -time.time()
