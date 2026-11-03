@@ -50,7 +50,9 @@ def get_state():
             load_proteins('data/target_sequences.txt'),
             load_proteins('data/antitarget_sequences.txt'),
             0,
-            reporting.file
+            reporting.file,
+            load_RNAs('data/reference_rna.json')[0],
+            'data/reference_rna.pdb'
         )
         save_state(state)
         return state
@@ -84,6 +86,19 @@ def copra_program_loop(config: Config, state: State):
             raise Exception(f'Unrecognized step: {state.step}')
         save_state(state)
 
+def structure_preserving_program_loop(config: Config, state: State):
+    while True:
+        if state.step == 1:
+            predict_structures(state.population, None, state.generation, config)
+            state.step += 1
+        elif state.step == 2:
+            score_and_mutate(state, config)
+            state.step = 1
+            state.generation += 1
+        else:
+            raise Exception(f'Unrecognized step: {state.step}')
+        save_state(state)
+
 def main(args: List[str]):
     config = load_config()
     state = get_state()
@@ -95,7 +110,14 @@ def main(args: List[str]):
 
     reporting.report('session start')
 
-    (copra_program_loop if config['use_copra'] else coral_program_loop)(config, state)
+    if config['mode'] == 'copra':
+        copra_program_loop(config, state)
+    elif config['mode'] == 'coral':
+        coral_program_loop(config, state)
+    elif config['mode'] == 'structure':
+        structure_preserving_program_loop(config, state)
+    else:
+        raise Exception(f'Unrecognized mode: {config['mode']}')
 
 if __name__ == '__main__':
     main(sys.argv)

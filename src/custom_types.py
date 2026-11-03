@@ -1,5 +1,5 @@
 try:
-    from typing import TypedDict
+    from typing import TypedDict, Literal
     Config = TypedDict('Config', {
         'num_gpus': int,
         'tmp_dir': str,
@@ -14,7 +14,7 @@ try:
         'fittest_count': int,
         'population_size': int,
         'min_rna_len': int,
-        "use_copra": bool
+        "mode": Literal['copra', 'coral', 'structure']
     })
 except:
     from typing import Dict

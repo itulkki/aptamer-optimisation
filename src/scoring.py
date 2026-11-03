@@ -3,6 +3,7 @@ from RNA import RNA, SequenceScore
 from Protein import Protein
 from reporting import report
 from typing import List, Dict
+from custom_types import Config
 
 def build_results_matrix(population: List[RNA], targets: List[Protein], binding_results: Dict[str, Dict[str, float]]):
     n = len(population)
@@ -40,6 +41,38 @@ def calc_similarity_matrix(population: List[str]):
             matrix[j, i] = score
     return matrix
 
+def calc_binding_region_rmsd_wrt_ref(ref_rna: RNA, ref_pdb: str, population: List[RNA], pdbs: List[str]):
+    from Bio.PDB import PDBParser, Superimposer
+    from Bio.PDB.Chain import Chain
+    from Bio.PDB.Atom import Atom
+
+    assert(len(population) == len(pdbs))
+    count = len(population)
+
+    def select_binding_region(rna: RNA, chain: Chain):
+        out: List[Atom] = []
+        for i, res in enumerate(chain.get_residues()):
+            if i >= rna.start_primer_end and i < rna.end_primer_start:
+                out.append(res["C4'"])
+        return out
+
+    parser = PDBParser()
+    superimposer = Superimposer()
+    ref_chain = parser.get_structure(ref_rna.id, ref_pdb).get_chains().__next__()
+    ref_atoms = select_binding_region(ref_rna, ref_chain)
+    outputs = np.zeros(count, dtype=np.float64)
+    for i in range(count):
+        chain = parser.get_structure(population[i].id, pdbs[i]).get_chains().__next__()
+        atoms = select_binding_region(population[i], chain)
+        superimposer.set_atoms(ref_atoms, atoms)
+        outputs[i] = superimposer.rms
+    return outputs
+
+def score_structure_similarity(ref_rna: RNA, ref_pdb: str, population: List[RNA], pdbs: List[str]):
+    results = calc_binding_region_rmsd_wrt_ref(ref_rna, ref_pdb, population, pdbs)
+    scores = np.exp(-results)
+    return scores
+
 def score_target_binding(population: List[RNA], targets: List[Protein], binding_results: Dict[str, Dict[str, float]]) -> np.ndarray:
     results = build_results_matrix(population, targets, binding_results)
     scores = results.max(axis=1)
@@ -71,6 +104,19 @@ def score_population(population: List[RNA], targets: List[Protein], antitargets:
         rna.scores = SequenceScore(
             target_binding_scores[i],
             antitarget_binding_scores[i],
+            similarity_scores[i],
+            length_scores[i]
+        )
+
+def score_population_w_structure_similarity(population: List[RNA], ref_rna: RNA, ref_pdb: str, config: Config):
+    pdbs = [f'{config["tmp_dir"]}/pdb/{r.id}.pdb' for r in population]
+    structure_similarity_scores = score_structure_similarity(ref_rna, ref_pdb, population, pdbs)
+    similarity_scores = score_similarity(population).tolist()
+    length_scores = score_length(population).tolist()
+    for i, rna in enumerate(population):
+        rna.scores = SequenceScore(
+            structure_similarity_scores[i],
+            structure_similarity_scores[i],
             similarity_scores[i],
             length_scores[i]
         )

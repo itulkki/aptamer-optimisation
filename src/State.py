@@ -6,7 +6,8 @@ from typing import List
 class State:
     def __init__(
         self, generation: int, step: int, population: List[RNA], targets: List[Protein],
-        antitargets: List[Protein], last_rna_id: int, report_file: str
+        antitargets: List[Protein], last_rna_id: int, report_file: str,
+        reference_rna: RNA, reference_pdb: str
     ):
         self.generation = generation
         self.step = step
@@ -15,6 +16,8 @@ class State:
         self.antitargets = antitargets
         self.last_rna_id = last_rna_id
         self.report_file = report_file
+        self.reference_rna = reference_rna
+        self.reference_pdb = reference_pdb
 
     def to_dict(self):
         return {
@@ -24,7 +27,9 @@ class State:
             'targets': [p.to_dict() for p in self.targets],
             'antitargets': [p.to_dict() for p in self.antitargets],
             'last_rna_id': self.last_rna_id,
-            'report_file': self.report_file
+            'report_file': self.report_file,
+            'reference_rna': self.reference_rna.to_dict(),
+            'reference_pdb': self.reference_pdb
         }
 
     @staticmethod
@@ -36,7 +41,9 @@ class State:
             [Protein.from_dict(s) for s in d['targets']],
             [Protein.from_dict(s) for s in d['antitargets']],
             d['last_rna_id'],
-            d['report_file']
+            d['report_file'],
+            RNA.from_dict(d['reference_rna']),
+            d['reference_pdb']
         )
 
     def to_json(self):

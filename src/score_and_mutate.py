@@ -4,12 +4,13 @@ from State import State
 from custom_types import Config
 import binding_prediction as coral
 import binding_affinity_prediction as copra
-from scoring import score_population, get_binding_score, get_total_score
+from scoring import score_population, get_binding_score, get_total_score, score_population_w_structure_similarity
 from stopwatch import Stopwatch
 import math
 from mutate import generate_mutations
 import time
 from typing import Dict, List
+import shutil
 
 def binding_results_to_nested_dicts(results: Dict[str, float]):
     out: Dict[str, Dict[str, float]] = dict()
@@ -39,16 +40,20 @@ def select_fittest(population: List[RNA], count: int):
 def score_and_mutate(state: State, config: Config):
     stopwatch = Stopwatch()
 
-    stopwatch.start('reading binding predictions')
-    if config['use_copra']:
-        results = copra.read_copra_results(copra.get_output_csv_location(config))
-    else:
-        results = coral.read_coral_results(coral.get_output_csv_location(config))
-    results = binding_results_to_nested_dicts(results)
-    stopwatch.stop()
+    if config['mode'] != 'structure':
+        stopwatch.start('reading binding predictions')
+        if config['mode'] == 'copra':
+            results = copra.read_copra_results(copra.get_output_csv_location(config))
+        elif config['mode'] == 'coral':
+            results = coral.read_coral_results(coral.get_output_csv_location(config))
+        results = binding_results_to_nested_dicts(results)
+        stopwatch.stop()
 
     stopwatch.start('scoring population')
-    score_population(state.population, state.targets, state.antitargets, results)
+    if config['mode'] == 'structure':
+        score_population_w_structure_similarity(state.population, state.reference_rna, state.reference_pdb, config)
+    else:
+        score_population(state.population, state.targets, state.antitargets, results)
     stopwatch.stop()
 
     stopwatch.start('archiving population')
@@ -65,9 +70,14 @@ def score_and_mutate(state: State, config: Config):
     stopwatch.stop()
     state.population = new_population
 
-    stopwatch.start('removing binding prediction output csv')
-    if config['use_copra']:
-        os.remove(copra.get_output_csv_location(config))
+    if config['mode'] != 'structure':
+        stopwatch.start('removing binding prediction output csv')
+        if config['mode'] == 'copra':
+            os.remove(copra.get_output_csv_location(config))
+        elif config['mode'] == 'coral':
+            os.remove(coral.get_output_csv_location(config))
+        stopwatch.stop()
     else:
-        os.remove(coral.get_output_csv_location(config))
-    stopwatch.stop()
+        stopwatch.start('removing structure predictions')
+        shutil.rmtree(f'{config["tmp_dir"]}/pdb')
+        stopwatch.stop()
