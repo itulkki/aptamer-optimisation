@@ -1,13 +1,13 @@
 import json
 from RNA import RNA
 from Protein import Protein
-from typing import List
+from typing import List, Optional
 
 class State:
     def __init__(
         self, generation: int, step: int, population: List[RNA], targets: List[Protein],
         antitargets: List[Protein], last_rna_id: int, report_file: str,
-        reference_rna: RNA, reference_pdb: str
+        reference_rna: Optional[RNA], reference_pdb: Optional[str]
     ):
         self.generation = generation
         self.step = step

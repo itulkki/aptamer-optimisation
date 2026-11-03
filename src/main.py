@@ -39,21 +39,17 @@ def save_state(state: State):
     with open('./state.json', 'w') as f:
         f.write(state.to_json())
 
-def get_state():
+def get_state(config: Config):
     try:
         return load_state()
     except:
-        state = State(
-            0,
-            1,
-            load_RNAs('data/rna_sequences.jsonl'),
-            load_proteins('data/target_sequences.txt'),
-            load_proteins('data/antitarget_sequences.txt'),
-            0,
-            reporting.file,
-            load_RNAs('data/reference_rna.json')[0],
-            'data/reference_rna.pdb'
-        )
+        state = State(0, 1, load_RNAs('data/rna_sequences.jsonl'), [], [], 0, reporting.file, None, None)
+        if config['mode'] == 'structure':
+            state.reference_rna = load_RNAs('data/reference_rna.json')[0]
+            state.reference_pdb = 'data/reference_rna.pdb'
+        else:
+            state.targets = load_proteins('data/target_sequences.txt')
+            state.antitargets = load_proteins('data/antitarget_sequences.txt')
         save_state(state)
         return state
 
@@ -101,7 +97,7 @@ def structure_preserving_program_loop(config: Config, state: State):
 
 def main(args: List[str]):
     config = load_config()
-    state = get_state()
+    state = get_state(config)
 
     reporting.set_report_file(state.report_file)
 
