@@ -14,7 +14,9 @@ try:
         'fittest_count': int,
         'population_size': int,
         'min_rna_len': int,
-        "mode": Literal['copra', 'coral', 'structure']
+        'mode': Literal['copra', 'coral', 'structure'],
+        'max_generations': int | None,
+        'max_runtime_seconds': int | None
     })
 except:
     from typing import Dict

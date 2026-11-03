@@ -12,6 +12,7 @@ from State import State
 import reporting
 from score_and_mutate import score_and_mutate
 import subprocess
+import time
 
 def load_config() -> Config:
     with open('./config.json', 'r') as f:
@@ -64,50 +65,74 @@ def get_state(config: Config):
         save_state(state)
         return state
 
-def coral_program_loop(config: Config, state: State):
+def coral_program_loop_body(config: Config, state: State):
+    if state.step == 1:
+        predict_binding(state.population, state.targets + state.antitargets, state.generation, config)
+        state.step += 1
+    elif state.step == 2:
+        score_and_mutate(state, config)
+        state.step = 1
+        state.generation += 1
+    else:
+        raise Exception(f'Unrecognized step: {state.step}')
+    return state
+
+def copra_program_loop_body(config: Config, state: State):
+    if state.step == 1:
+        predict_structures(state.population, state.targets + state.antitargets, state.generation, config)
+        state.step += 1
+    elif state.step == 2:
+        predict_binding_affinities(state.population, state.targets + state.antitargets, state.generation, config)
+        state.step += 1
+    elif state.step == 3:
+        score_and_mutate(state, config)
+        state.step = 1
+        state.generation += 1
+    else:
+        raise Exception(f'Unrecognized step: {state.step}')
+    return state
+
+def structure_preserving_program_loop_body(config: Config, state: State):
+    if state.step == 1:
+        predict_structures(state.population, None, state.generation, config)
+        state.step += 1
+    elif state.step == 2:
+        launch_score_and_mutate(config['biopython_container'], config['singularity_bind_path'])
+        state = load_state()
+        state.step = 1
+        state.generation += 1
+    else:
+        raise Exception(f'Unrecognized step: {state.step}')
+    return state
+
+def program_loop(config: Config, state: State, start_time: float):
+    last_generation_runtime = 0.0
+
     while True:
-        if state.step == 1:
-            predict_binding(state.population, state.targets + state.antitargets, state.generation, config)
-            state.step += 1
-        elif state.step == 2:
-            score_and_mutate(state, config)
-            state.step = 1
-            state.generation += 1
+        if state.generation > config['max_generations']:
+            reporting.report('max generations reached')
+            break
+        if time.time() - start_time + last_generation_runtime * 1.2 > config['max_runtime_seconds']:
+            reporting.report('stopping due to time limit')
+            break
+        last_generation_runtime = -time.time()
+
+        if config['mode'] == 'copra':
+            state = copra_program_loop_body(config, state)
+        elif config['mode'] == 'coral':
+            state = coral_program_loop_body(config, state)
+        elif config['mode'] == 'structure':
+            state = structure_preserving_program_loop_body(config, state)
         else:
-            raise Exception(f'Unrecognized step: {state.step}')
+            raise Exception(f'Unrecognized mode: {config['mode']}')
         save_state(state)
 
-def copra_program_loop(config: Config, state: State):
-    while True:
-        if state.step == 1:
-            predict_structures(state.population, state.targets + state.antitargets, state.generation, config)
-            state.step += 1
-        elif state.step == 2:
-            predict_binding_affinities(state.population, state.targets + state.antitargets, state.generation, config)
-            state.step += 1
-        elif state.step == 3:
-            score_and_mutate(state, config)
-            state.step = 1
-            state.generation += 1
-        else:
-            raise Exception(f'Unrecognized step: {state.step}')
-        save_state(state)
+        last_generation_runtime += time.time()
 
-def structure_preserving_program_loop(config: Config, state: State):
-    while True:
-        if state.step == 1:
-            predict_structures(state.population, None, state.generation, config)
-            state.step += 1
-        elif state.step == 2:
-            launch_score_and_mutate(config['biopython_container'], config['singularity_bind_path'])
-            state = load_state()
-            state.step = 1
-            state.generation += 1
-        else:
-            raise Exception(f'Unrecognized step: {state.step}')
-        save_state(state)
+    return state
 
 def main(args: List[str]):
+    start_time = time.time()
     config = load_config()
     state = get_state(config)
 
@@ -118,14 +143,9 @@ def main(args: List[str]):
 
     reporting.report('session start')
 
-    if config['mode'] == 'copra':
-        copra_program_loop(config, state)
-    elif config['mode'] == 'coral':
-        coral_program_loop(config, state)
-    elif config['mode'] == 'structure':
-        structure_preserving_program_loop(config, state)
-    else:
-        raise Exception(f'Unrecognized mode: {config['mode']}')
+    state = program_loop(config, state)
+
+    reporting.report(f'stopping\ngeneration: {state.generation}\nruntime: {time.time() - start_time} s')
 
 if __name__ == '__main__':
     main(sys.argv)
