@@ -11,6 +11,7 @@ from typing import List
 from State import State
 import reporting
 from score_and_mutate import score_and_mutate
+import subprocess
 
 def load_config() -> Config:
     with open('./config.json', 'r') as f:
@@ -38,6 +39,16 @@ def load_state():
 def save_state(state: State):
     with open('./state.json', 'w') as f:
         f.write(state.to_json())
+
+def launch_score_and_mutate(biopython_container: str, bind_path: str):
+    res = subprocess.run([
+        'singularity', 'run',
+        '--bind', bind_path,
+        biopython_container,
+        'python3', 'src/score_and_mutate.py'
+    ])
+    if res.returncode != 0:
+        raise Exception(f'score and mutate step exited with non-zero code {res.returncode}')
 
 def get_state(config: Config):
     try:
@@ -88,7 +99,8 @@ def structure_preserving_program_loop(config: Config, state: State):
             predict_structures(state.population, None, state.generation, config)
             state.step += 1
         elif state.step == 2:
-            score_and_mutate(state, config)
+            launch_score_and_mutate(config['biopython_container'], config['singularity_bind_path'])
+            state = load_state()
             state.step = 1
             state.generation += 1
         else:

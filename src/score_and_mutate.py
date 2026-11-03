@@ -1,3 +1,4 @@
+import sys
 import os
 from RNA import RNA
 from State import State
@@ -37,25 +38,7 @@ def select_fittest(population: List[RNA], count: int):
         new_population.add(population.pop())
     return list(new_population)
 
-def score_and_mutate(state: State, config: Config):
-    stopwatch = Stopwatch()
-
-    if config['mode'] != 'structure':
-        stopwatch.start('reading binding predictions')
-        if config['mode'] == 'copra':
-            results = copra.read_copra_results(copra.get_output_csv_location(config))
-        elif config['mode'] == 'coral':
-            results = coral.read_coral_results(coral.get_output_csv_location(config))
-        results = binding_results_to_nested_dicts(results)
-        stopwatch.stop()
-
-    stopwatch.start('scoring population')
-    if config['mode'] == 'structure':
-        score_population_w_structure_similarity(state.population, state.reference_rna, state.reference_pdb, config)
-    else:
-        score_population(state.population, state.targets, state.antitargets, results)
-    stopwatch.stop()
-
+def middle_piece(stopwatch: Stopwatch, state: State, config: Config):
     stopwatch.start('archiving population')
     archive_file = f'{config["archive_dir"]}/generation_{state.generation}_{math.floor(time.time())}.jsonl'
     archive_population(archive_file, state.population)
@@ -70,14 +53,55 @@ def score_and_mutate(state: State, config: Config):
     stopwatch.stop()
     state.population = new_population
 
-    if config['mode'] != 'structure':
-        stopwatch.start('removing binding prediction output csv')
-        if config['mode'] == 'copra':
-            os.remove(copra.get_output_csv_location(config))
-        elif config['mode'] == 'coral':
-            os.remove(coral.get_output_csv_location(config))
-        stopwatch.stop()
+def score_and_mutate(state: State, config: Config):
+    stopwatch = Stopwatch()
+
+    stopwatch.start('reading binding predictions')
+    if config['mode'] == 'copra':
+        results = copra.read_copra_results(copra.get_output_csv_location(config))
+    elif config['mode'] == 'coral':
+        results = coral.read_coral_results(coral.get_output_csv_location(config))
+    results = binding_results_to_nested_dicts(results)
+    stopwatch.stop()
+
+    stopwatch.start('scoring population')
+    score_population(state.population, state.targets, state.antitargets, results)
+    stopwatch.stop()
+
+    middle_piece(stopwatch, state, config)
+
+    stopwatch.start('removing binding prediction output csv')
+    if config['mode'] == 'copra':
+        os.remove(copra.get_output_csv_location(config))
+    elif config['mode'] == 'coral':
+        os.remove(coral.get_output_csv_location(config))
+    stopwatch.stop()
+
+def score_and_mutate_structure_preserving(state: State, config: Config):
+    stopwatch = Stopwatch()
+
+    stopwatch.start('scoring population')
+    score_population_w_structure_similarity(state.population, state.reference_rna, state.reference_pdb, config)
+    stopwatch.stop()
+    
+    middle_piece(stopwatch, state, config)
+    
+    stopwatch.start('removing structure predictions')
+    shutil.rmtree(f'{config["tmp_dir"]}/pdb')
+    stopwatch.stop()
+
+def main(args: List[str]):
+    from main import load_config, get_state, save_state
+
+    config = load_config()
+    state = get_state(config)
+
+    if config['mode'] == 'structure':
+        score_and_mutate_structure_preserving(state, config)
     else:
-        stopwatch.start('removing structure predictions')
-        shutil.rmtree(f'{config["tmp_dir"]}/pdb')
-        stopwatch.stop()
+        score_and_mutate(state, config)
+
+    save_state(state)
+
+if __name__ == '__main__':
+    main(sys.argv)
