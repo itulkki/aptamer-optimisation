@@ -125,7 +125,7 @@ def program_loop(config: Config, state: State, start_time: float):
         elif config['mode'] == 'structure':
             state = structure_preserving_program_loop_body(config, state)
         else:
-            raise Exception(f'Unrecognized mode: {config['mode']}')
+            raise Exception(f'Unrecognized mode: {config["mode"]}')
         save_state(state)
 
         last_generation_runtime += time.time()
@@ -144,7 +144,7 @@ def main(args: List[str]):
 
     reporting.report('session start')
 
-    state = program_loop(config, state)
+    state = program_loop(config, state, start_time)
 
     reporting.report(f'stopping\ngeneration: {state.generation}\nruntime: {time.time() - start_time} s')
 

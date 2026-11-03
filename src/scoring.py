@@ -110,7 +110,7 @@ def score_population(population: List[RNA], targets: List[Protein], antitargets:
 
 def score_population_w_structure_similarity(population: List[RNA], ref_rna: RNA, ref_pdb: str, config: Config):
     pdbs = [f'{config["tmp_dir"]}/pdb/{r.id}.pdb' for r in population]
-    structure_similarity_scores = score_structure_similarity(ref_rna, ref_pdb, population, pdbs)
+    structure_similarity_scores = score_structure_similarity(ref_rna, ref_pdb, population, pdbs).tolist()
     similarity_scores = score_similarity(population).tolist()
     length_scores = score_length(population).tolist()
     for i, rna in enumerate(population):
