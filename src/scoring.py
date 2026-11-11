@@ -70,7 +70,7 @@ def calc_binding_region_rmsd_wrt_ref(ref_rna: RNA, ref_pdb: str, population: Lis
 
 def score_structure_similarity(ref_rna: RNA, ref_pdb: str, population: List[RNA], pdbs: List[str]):
     results = calc_binding_region_rmsd_wrt_ref(ref_rna, ref_pdb, population, pdbs)
-    scores = np.exp(-results)
+    scores = 1 / (1 + np.exp(results - 5))
     return scores
 
 def score_target_binding(population: List[RNA], targets: List[Protein], binding_results: Dict[str, Dict[str, float]]) -> np.ndarray:
