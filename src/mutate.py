@@ -7,10 +7,10 @@ from needleman_wunsch import align
 from typing import List, Optional
 import sequence_db
 
-deletion_prob = 0.25
-insertion_prob = 0.25
-substitution_prob = 0.25
-crossover_prob = 0.25
+deletion_prob = 0.7
+insertion_prob = 0.0
+substitution_prob = 0.0
+crossover_prob = 0.3
 
 probs = np.array([deletion_prob, insertion_prob, substitution_prob, crossover_prob])
 probs_without_crossover = np.array([deletion_prob, insertion_prob, substitution_prob])
@@ -86,8 +86,22 @@ def deletion(rna: RNA):
     #    index = position - rna.start_primer_len - 1
     #else:
     #    index = max(0, (position - rna.start_primer_len * 2 - rna.center_len) // 2 + rna.start_primer_len + rna.center_len - 1)
-    index = random.randint(0, rna.length - 1)
-    length = random.randint(1, min(3, rna.length - index))
+
+    #index = random.randint(0, rna.length - 1)
+    #length = random.randint(1, min(3, rna.length - index))
+    
+    if rna.start_primer_len + rna.end_primer_len == 0:
+        d = rna.to_dict()
+        d['id'] = generate_new_id()
+        return RNA.from_dict(d)
+    index = random.randint(1, rna.start_primer_len + rna.end_primer_len)
+    if index <= rna.start_primer_len:
+        index -= 1
+        length = random.randint(1, min(5, rna.start_primer_len - index))
+    else:
+        index = index - rna.start_primer_len - 1 + rna.end_primer_start
+        length = random.randint(1, min(5, rna.length - index))
+
     return delete_nucleotides(rna, index, length)
 
 def insertion(rna: RNA):
@@ -131,9 +145,9 @@ def find_primer_border_blocks(rna: RNA, coords: np.ndarray):
     for i in range(len(coords) - 1):
         start = coords[i]
         end = coords[i + 1]
-        if rna.start_primer_end >= start and rna.start_primer_end < end:
+        if start_primer_end == -1 and rna.start_primer_end >= start and rna.start_primer_end <= end:
             start_primer_end = i
-        if rna.end_primer_start >= start and rna.end_primer_start < end:
+        if end_primer_start == -1 and rna.end_primer_start >= start and rna.end_primer_start <= end:
             end_primer_start = i
     return start_primer_end, end_primer_start
 

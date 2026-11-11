@@ -107,16 +107,19 @@ def structure_preserving_program_loop_body(config: Config, state: State):
 
 def program_loop(config: Config, state: State, start_time: float):
     last_generation_runtime = 0.0
+    generation = -1
 
     while True:
-        if config['max_generations'] is not None and state.generation > config['max_generations']:
-            reporting.report('max generations reached')
-            break
-        time_estimate = time.time() - start_time + last_generation_runtime * 1.2
-        if config['max_runtime_seconds'] is not None and time_estimate > config['max_runtime_seconds']:
-            reporting.report('stopping due to time limit')
-            break
-        last_generation_runtime = -time.time()
+        if generation != state.generation:
+            generation = state.generation
+            if config['max_generations'] is not None and state.generation > config['max_generations']:
+                reporting.report('max generations reached')
+                break
+            time_estimate = time.time() - start_time + last_generation_runtime * 1.2
+            if config['max_runtime_seconds'] is not None and time_estimate > config['max_runtime_seconds']:
+                reporting.report('stopping due to time limit')
+                break
+            last_generation_runtime = -time.time()
 
         if config['mode'] == 'copra':
             state = copra_program_loop_body(config, state)
@@ -128,7 +131,8 @@ def program_loop(config: Config, state: State, start_time: float):
             raise Exception(f'Unrecognized mode: {config["mode"]}')
         save_state(state)
 
-        last_generation_runtime += time.time()
+        if generation != state.generation:
+            last_generation_runtime += time.time()
 
     return state
 
