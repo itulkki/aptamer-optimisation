@@ -16,7 +16,8 @@ try:
         'min_rna_len': int,
         'mode': Literal['copra', 'coral', 'structure'],
         'max_generations': int | None,
-        'max_runtime_seconds': int | None
+        'max_runtime_seconds': int | None,
+        'pass_fittest': bool
     })
 except:
     from typing import Dict
