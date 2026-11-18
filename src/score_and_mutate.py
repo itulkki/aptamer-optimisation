@@ -12,6 +12,7 @@ from mutate import generate_mutations
 import time
 from typing import Dict, List
 import shutil
+import reporting
 
 def binding_results_to_nested_dicts(results: Dict[str, float]):
     out: Dict[str, Dict[str, float]] = dict()
@@ -97,6 +98,7 @@ def main(args: List[str]):
 
     config = load_config()
     state = get_state(config)
+    reporting.set_report_file(state.report_file)
 
     if config['mode'] == 'structure':
         score_and_mutate_structure_preserving(state, config)

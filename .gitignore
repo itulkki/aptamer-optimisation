@@ -4,3 +4,5 @@ __pycache__
 *.sif
 /debug
 *.so
+foo.py
+foo.ipynb

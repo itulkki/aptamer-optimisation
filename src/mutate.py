@@ -151,19 +151,23 @@ def find_primer_border_blocks(rna: RNA, coords: np.ndarray):
             end_primer_start = i
     return start_primer_end, end_primer_start
 
-def find_primer_position(a_pos: int, b_pos: int, a_block: int, b_block: int, block_sources: List[int], coords: np.ndarray, offsets: List[int]):
-    if block_sources[a_block] == 0:
+def find_primer_position(
+    a_pos: int, b_pos: int, a_block: int, b_block: int, block_sources: List[int],
+    coords: np.ndarray, offsets: List[int], start_primer: bool
+):
+    in_a = block_sources[a_block] == 0
+    in_b = block_sources[b_block] == 1
+    first_a = a_block < b_block
+    if in_a and (not in_b or (first_a != start_primer)):
         return a_pos - int(coords[0, a_block]) + offsets[a_block]
-    elif block_sources[b_block] == 1:
-        return b_pos - int(coords[1, b_block]) + offsets[b_block]
     else:
-        return offsets[(a_block + b_block) // 2]
+        return b_pos - int(coords[1, b_block]) + offsets[b_block]
 
 def find_primer_positions(a: RNA, b: RNA, block_sources: List[int], coords: np.ndarray, offsets: List[int]):
     a_blocks = find_primer_border_blocks(a, coords[0, :])
     b_blocks = find_primer_border_blocks(b, coords[1, :])
-    start_primer_end = find_primer_position(a.start_primer_end, b.start_primer_end, a_blocks[0], b_blocks[0], block_sources, coords, offsets)
-    end_primer_start = find_primer_position(a.end_primer_start, b.end_primer_start, a_blocks[1], b_blocks[1], block_sources, coords, offsets)
+    start_primer_end = find_primer_position(a.start_primer_end, b.start_primer_end, a_blocks[0], b_blocks[0], block_sources, coords, offsets, True)
+    end_primer_start = find_primer_position(a.end_primer_start, b.end_primer_start, a_blocks[1], b_blocks[1], block_sources, coords, offsets, False)
     if end_primer_start < start_primer_end:
         # a stupid solution but at this point the primer borders have already lost their meaning
         tmp = end_primer_start
