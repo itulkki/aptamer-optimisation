@@ -114,77 +114,27 @@ def substitution(rna: RNA):
     index = random.randint(0, rna.length - length)
     return substitute_nucleotides(rna, index, length)
 
-def build_crossover_sequence(a: RNA, b: RNA):
-    alignment = align(a.sequence, b.sequence)
+def build_crossover_sequence(a: str, b: str):
+    alignment = align(a, b)
     sequence: List[str] = []
-    block_sources: List[int] = []
     coords = np.array(alignment[1])
     sources = (a, b)
     for i in range(coords.shape[1] - 1):
         source = random.randint(0, 1)
         start = coords[source, i]
         end = coords[source, i + 1]
-        sequence.append(sources[source].sequence[start:end])
-        block_sources.append(source)
-    return sequence, block_sources, coords
-
-def get_offsets(sequence: List[str]):
-    acc = 0
-    offsets = []
-    for part in sequence:
-        offsets.append(acc)
-        acc += len(part)
-    return offsets
-
-def find_primer_border_blocks(rna: RNA, coords: np.ndarray):
-    """
-    Find the alignment blocks inside which the start and end primer border indices are.
-    """
-    start_primer_end = -1
-    end_primer_start = -1
-    for i in range(len(coords) - 1):
-        start = coords[i]
-        end = coords[i + 1]
-        if start_primer_end == -1 and rna.start_primer_end >= start and rna.start_primer_end <= end:
-            start_primer_end = i
-        if end_primer_start == -1 and rna.end_primer_start >= start and rna.end_primer_start <= end:
-            end_primer_start = i
-    return start_primer_end, end_primer_start
-
-def find_primer_position(
-    a_pos: int, b_pos: int, a_block: int, b_block: int, block_sources: List[int],
-    coords: np.ndarray, offsets: List[int], start_primer: bool
-):
-    in_a = block_sources[a_block] == 0
-    in_b = block_sources[b_block] == 1
-    first_a = a_block < b_block
-    if in_a and (not in_b or (first_a != start_primer)):
-        return a_pos - int(coords[0, a_block]) + offsets[a_block]
-    else:
-        return b_pos - int(coords[1, b_block]) + offsets[b_block]
-
-def find_primer_positions(a: RNA, b: RNA, block_sources: List[int], coords: np.ndarray, offsets: List[int]):
-    a_blocks = find_primer_border_blocks(a, coords[0, :])
-    b_blocks = find_primer_border_blocks(b, coords[1, :])
-    start_primer_end = find_primer_position(a.start_primer_end, b.start_primer_end, a_blocks[0], b_blocks[0], block_sources, coords, offsets, True)
-    end_primer_start = find_primer_position(a.end_primer_start, b.end_primer_start, a_blocks[1], b_blocks[1], block_sources, coords, offsets, False)
-    if end_primer_start < start_primer_end:
-        # a stupid solution but at this point the primer borders have already lost their meaning
-        tmp = end_primer_start
-        end_primer_start = start_primer_end
-        start_primer_end = tmp
-    return start_primer_end, end_primer_start
+        sequence.append(sources[source][start:end])
+    return ''.join(sequence)
 
 def crossover(a: RNA, b: RNA):
-    sequence, block_sources, coords = build_crossover_sequence(a, b)
-    offsets = get_offsets(sequence)
-    start_primer_end, end_primer_start = find_primer_positions(a, b, block_sources, coords, offsets)
-    sequence = ''.join(sequence)
+    start_primer = build_crossover_sequence(a.start_primer, b.start_primer)
+    center = build_crossover_sequence(a.center, b.center)
+    end_primer = build_crossover_sequence(a.end_primer, b.end_primer)
     return RNA(
         generate_new_id(),
-        sequence,
-        start_primer_end,
-        len(sequence) - end_primer_start,
+        start_primer + center + end_primer,
+        len(start_primer),
+        len(end_primer),
         [a.id, b.id],
         'crossover'
     )

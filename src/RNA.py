@@ -84,6 +84,18 @@ class RNA:
     def center_len(self):
         return self.end_primer_start - self.start_primer_end
 
+    @property
+    def start_primer(self):
+        return self.sequence[0:self.start_primer_end]
+
+    @property
+    def end_primer(self):
+        return self.sequence[self.end_primer_start:]
+
+    @property
+    def center(self):
+        return self.sequence[self.start_primer_end:self.end_primer_start]
+
     def __str__(self):
         start_primer = self.sequence[0:self.start_primer_end]
         center = self.sequence[self.start_primer_end:self.end_primer_start]
