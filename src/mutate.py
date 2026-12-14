@@ -6,15 +6,7 @@ from State import State
 from needleman_wunsch import align
 from typing import List, Optional
 import sequence_db
-
-deletion_prob = 0.7
-insertion_prob = 0.0
-substitution_prob = 0.0
-crossover_prob = 0.3
-
-probs = np.array([deletion_prob, insertion_prob, substitution_prob, crossover_prob])
-probs_without_crossover = np.array([deletion_prob, insertion_prob, substitution_prob])
-probs_without_crossover /= probs_without_crossover.sum()
+from custom_types import Config
 
 last_rna_id = 0
 def generate_new_id() -> str:
@@ -78,40 +70,51 @@ def substitute_nucleotides(rna: RNA, index: int, length: int):
         'substitution'
     )
 
-def deletion(rna: RNA):
-    #position = random.randint(1, rna.length + rna.start_primer_len + rna.end_primer_len)
-    #if position <= rna.start_primer_len * 2:
-    #    index = max(0, position // 2 - 1)
-    #elif position <= rna.start_primer_len * 2 + rna.center_len:
-    #    index = position - rna.start_primer_len - 1
-    #else:
-    #    index = max(0, (position - rna.start_primer_len * 2 - rna.center_len) // 2 + rna.start_primer_len + rna.center_len - 1)
+def dummy_copy_rna(rna: RNA):
+    d = rna.to_dict()
+    d['id'] = generate_new_id()
+    return rna.from_dict(d)
 
-    #index = random.randint(0, rna.length - 1)
-    #length = random.randint(1, min(3, rna.length - index))
-    
-    if rna.start_primer_len + rna.end_primer_len == 0:
-        d = rna.to_dict()
-        d['id'] = generate_new_id()
-        return RNA.from_dict(d)
-    index = random.randint(1, rna.start_primer_len + rna.end_primer_len)
-    if index <= rna.start_primer_len:
-        index -= 1
-        length = random.randint(1, min(5, rna.start_primer_len - index))
+def deletion(rna: RNA, protect_center: bool):
+    if protect_center:
+        if rna.start_primer_len + rna.end_primer_len == 0:
+            return dummy_copy_rna(rna)
+        index = random.randint(1, rna.start_primer_len + rna.end_primer_len)
+        if index <= rna.start_primer_len:
+            index -= 1
+            length = random.randint(1, min(5, rna.start_primer_len - index))
+        else:
+            index = index - rna.start_primer_len - 1 + rna.end_primer_start
+            length = random.randint(1, min(5, rna.length - index))
     else:
-        index = index - rna.start_primer_len - 1 + rna.end_primer_start
+        index = random.randint(0, rna.length - 1)
         length = random.randint(1, min(5, rna.length - index))
-
     return delete_nucleotides(rna, index, length)
 
-def insertion(rna: RNA):
+def insertion(rna: RNA, protect_center: bool):
     length = random.randint(1, 3)
-    index = random.randint(0, rna.length)
+    if protect_center:
+        # the +1 and -1 make it possible to select an index both right before or right after the center piece
+        index = random.randint(0, rna.start_primer_len + rna.end_primer_len + 1)
+        if index > rna.start_primer_len:
+            index += rna.center_len - 1
+    else:
+        index = random.randint(0, rna.length)
     return insert_nucleotides(rna, index, length)
 
-def substitution(rna: RNA):
-    length = random.randint(1, min(3, rna.length))
-    index = random.randint(0, rna.length - length)
+def substitution(rna: RNA, protect_center: bool):
+    if protect_center:
+        if rna.start_primer_len + rna.end_primer_len == 0:
+            return dummy_copy_rna(rna)
+        index = random.randint(0, rna.start_primer_len + rna.end_primer_len - 1)
+        if index < rna.start_primer_len:
+            length = random.randint(1, min(3, rna.start_primer_len - index))
+        else:
+            index += rna.center_len
+            length = random.randint(1, min(3, rna.length - index))
+    else:
+        length = random.randint(1, min(3, rna.length))
+        index = random.randint(0, rna.length - length)
     return substitute_nucleotides(rna, index, length)
 
 def build_crossover_sequence(a: str, b: str):
@@ -148,19 +151,22 @@ def choose_index(p: np.ndarray):
             return i
         i += 1
 
-def generate_sample(population: List[RNA], index: int):
+def generate_sample(population: List[RNA], index: int, probs: np.ndarray, probs_without_crossover: np.ndarray, protect_center: bool):
     mutation_num = choose_index(probs) if len(population) > 1 else choose_index(probs_without_crossover)
     if mutation_num == 3:
         other_index = random.randint(0, len(population) - 2)
         if other_index >= index:
             other_index += 1
         return crossover(population[index], population[other_index])
-    return (deletion, insertion, substitution)[mutation_num](population[index])
+    return (deletion, insertion, substitution)[mutation_num](population[index], protect_center)
 
-def get_new_rna(population: List[RNA], min_rna_len: int, force_use_index: Optional[int] = None):
+def get_new_rna(
+    population: List[RNA], min_rna_len: int, protect_center: bool, probs: np.ndarray,
+    probs_without_crossover: np.ndarray, force_use_index: Optional[int] = None
+):
     for _ in range(10):
         index = force_use_index if force_use_index is not None else random.randint(0, len(population) - 1)
-        rna = generate_sample(population, index)
+        rna = generate_sample(population, index, probs, probs_without_crossover, protect_center)
         if rna.length < min_rna_len:
             report(f'rejecting too short rna:\n{repr(rna)}')
             return None
@@ -172,30 +178,43 @@ def get_new_rna(population: List[RNA], min_rna_len: int, force_use_index: Option
     report('too many rna collisions')
     return None
 
-def generate_forced_mutations(population: List[RNA], forced_samples_per_rna: int, min_rna_len: int):
+def generate_forced_mutations(
+    population: List[RNA], forced_samples_per_rna: int, min_rna_len: int, protect_center: bool,
+    probs: np.ndarray, probs_without_crossover: np.ndarray
+):
     new_population: List[RNA] = []
     for i in range(len(population)):
         for _ in range(forced_samples_per_rna):
-            new_rna = get_new_rna(population, min_rna_len, i)
+            new_rna = get_new_rna(population, min_rna_len, protect_center, probs, probs_without_crossover, i)
             if new_rna is not None:
                 new_population.append(new_rna)
     return new_population
 
-def generate_random_mutations(population: List[RNA], count: int, min_rna_len: int):
+def generate_random_mutations(
+    population: List[RNA], count: int, min_rna_len: int, protect_center: bool,
+    probs: np.ndarray, probs_without_crossover: np.ndarray
+):
     new_population = []
     for _ in range(count):
-        new_rna = get_new_rna(population, min_rna_len)
+        new_rna = get_new_rna(population, min_rna_len, protect_center, probs, probs_without_crossover)
         if new_rna is not None:
             new_population.append(new_rna)
     return new_population
 
-def generate_mutations(population: List[RNA], samples: int, state: State, min_rna_len: int):
+def generate_mutations(population: List[RNA], samples: int, state: State, config: Config):
     global last_rna_id
     assert(len(population) > 0)
     last_rna_id = state.last_rna_id
     samples_per_rna = samples // len(population)
-    new_population = generate_forced_mutations(population, round(samples_per_rna / 3), min_rna_len)
-    new_population += generate_random_mutations(population, samples - len(new_population), min_rna_len)
+    probs = np.array([config['deletion_prob'], config['insertion_prob'], config['substitution_prob'], config['crossover_prob']])
+    probs_without_crossover = np.array([config['deletion_prob'], config['insertion_prob'], config['substitution_prob']])
+    probs_without_crossover /= probs_without_crossover.sum()
+    new_population = generate_forced_mutations(
+        population, round(samples_per_rna / 3), config['min_rna_len'], config['protect_center'], probs, probs_without_crossover
+    )
+    new_population += generate_random_mutations(
+        population, samples - len(new_population), config['min_rna_len'], config['protect_center'], probs, probs_without_crossover
+    )
     state.last_rna_id = last_rna_id
     sequence_db.save()
     return new_population

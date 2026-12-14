@@ -17,7 +17,12 @@ try:
         'mode': Literal['copra', 'coral', 'structure'],
         'max_generations': int | None,
         'max_runtime_seconds': int | None,
-        'pass_fittest': bool
+        'pass_fittest': bool,
+        'deletion_prob': float,
+        'insertion_prob': float,
+        'substitution_prob': float,
+        'crossover_prob': float,
+        'protect_center': bool
     })
 except:
     from typing import Dict
