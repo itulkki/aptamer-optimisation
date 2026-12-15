@@ -29,6 +29,8 @@ def calc_similarity_matrix(population: List[str]):
     1 means that the sequences are identical and 0 means no similarity.
     Values on the diagonal are 0.
     """
+    # Using own implementation of Needleman-Wunsch just to avoid unnecessary dependency
+    # and the need to run inside a container instead of using system Python.
     from needleman_wunsch import align
     size = len(population)
     matrix: np.ndarray = np.zeros((size, size), dtype=np.float64)
@@ -41,34 +43,8 @@ def calc_similarity_matrix(population: List[str]):
             matrix[j, i] = score
     return matrix
 
-def calc_binding_region_rmsd_wrt_ref(ref_rna: RNA, ref_pdb: str, population: List[RNA], pdbs: List[str]):
-    from Bio.PDB import PDBParser, Superimposer
-    from Bio.PDB.Chain import Chain
-    from Bio.PDB.Atom import Atom
-
-    assert(len(population) == len(pdbs))
-    count = len(population)
-
-    def select_binding_region(rna: RNA, chain: Chain):
-        out: List[Atom] = []
-        for i, res in enumerate(chain.get_residues()):
-            if i >= rna.start_primer_end and i < rna.end_primer_start:
-                out.append(res["C4'"])
-        return out
-
-    parser = PDBParser()
-    superimposer = Superimposer()
-    ref_chain = parser.get_structure(ref_rna.id, ref_pdb).get_chains().__next__()
-    ref_atoms = select_binding_region(ref_rna, ref_chain)
-    outputs = np.zeros(count, dtype=np.float64)
-    for i in range(count):
-        chain = parser.get_structure(population[i].id, pdbs[i]).get_chains().__next__()
-        atoms = select_binding_region(population[i], chain)
-        superimposer.set_atoms(ref_atoms, atoms)
-        outputs[i] = superimposer.rms
-    return outputs
-
 def score_structure_similarity(ref_rna: RNA, ref_pdb: str, population: List[RNA], pdbs: List[str]):
+    from superimposing import calc_binding_region_rmsd_wrt_ref
     results = calc_binding_region_rmsd_wrt_ref(ref_rna, ref_pdb, population, pdbs)
     scores = 1 / (1 + np.exp(results - 5))
     return scores

@@ -118,6 +118,9 @@ def substitution(rna: RNA, protect_center: bool):
     return substitute_nucleotides(rna, index, length)
 
 def build_crossover_sequence(a: str, b: str):
+    # Using Biopython's implementation of Needleman-Wunsch would kill the performance once the sequences start to diverge.
+    # This probably happens because it finds all the alignments that produce the best score
+    # and creates an object for each of those alignments.
     alignment = align(a, b)
     sequence: List[str] = []
     coords = np.array(alignment[1])
