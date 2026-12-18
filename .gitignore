@@ -6,3 +6,6 @@ __pycache__
 *.so
 foo.py
 foo.ipynb
+.singularity
+*.ckpt
+*.pt
