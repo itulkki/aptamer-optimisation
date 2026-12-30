@@ -201,28 +201,49 @@ so there is no difference between these two in the Structure mode.
 
 ## similarity score
 
-
+The purpose of the similarity score is to encourage diversity and prevent the population from collapsing into one solution.
+If the population is sufficiently diverse, the corssover mutation works better and may help the population to escape known local optima.
+The similarity score of an RNA is based on the average Needleman-Wunsch alignment score with every other RNA in the population.
 
 ## length score
 
-
+Lenght score is inversely proportional to the lenght of the RNA.
+The maximum value (1) of the length score is reached at 40 nucleotides and it stays constant after that.
 
 # Files and folders written during execution
 
 ## archive directory
 
-The location of this directory is defined by `archive_dir` in `config.json`
+The location of this directory is defined by `archive_dir` in `config.json`.
+The archive directory is where all the results will be saved.
+On each generation, all structure and interaction predictions are saved here as well as jsonl file containing the entire scored population.
 
 ## `data/sequence_db.txt`
 
-
+Collection of RNA sequences that have already been explored.
+Each line in the file corresponds to one sequence.
+The sequences are not stored in any particular order.
 
 ## `state.json`
 
+Stores the program state.
+The state is mainly kept in memory in the main program loop.
+However, the `state.json` is used to communicate the state with some steps that run in their own containers.
+This file (together with `tmp/`) also allows a new process to continue where the previous one left after a clean exit.
+To start a new optimisation process without continuing the previous one, remove this file as well as the contents of the `tmp/` directory.
 
+If the program crashes, the state may need to be manually modified.
+The previously archived data may help to restore the last valid state.
+Again, the `tmp/` directory should also be modified accordingly.
 
 ## `tmp/`
 
-
+The location of this directory is defined by `tmp_dir` in `config.json`.
+This is where all intermediate input and output files of different steps are written.
+When cleaning the `tmp/` directory, it is recommended not to delete Boltz cache directory.
 
 ## report files
+
+The name of the report file is determined in the beginning of to process and stored in the state after that.
+The report describes what happens during the process.
+Everything written to the report is also written to the standard output stream.
