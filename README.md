@@ -174,7 +174,12 @@ In JSON format, RNAs are represented as JSON objects with the following properti
 
 # Running on LUMI
 
-
+After following the installation and configuration instructions, submit a new job to Slurm queue from a LUMI login node:
+```bash
+sbatch lumi-run.sh
+```
+Slurm will launch the process once the requested resources are available.
+After a clean exit, the process can be continued in another Slurm task by submitting a new Slurm job with the same command.
 
 # Scoring
 

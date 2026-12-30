@@ -14,7 +14,7 @@
     "min_rna_len": 30,
     "mode": "structure",
     "max_generations": null,
-    "max_runtime_seconds": null,
+    "max_runtime_seconds": 172800,
     "pass_fittest": false,
     "deletion_prob": 0.7,
     "insertion_prob": 0.0,
