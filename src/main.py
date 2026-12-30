@@ -22,6 +22,8 @@ def load_RNAs(file: str):
     out: List[RNA] = []
     with open(file, 'r') as f:
         for line in f.readlines():
+            if len(line.strip()) == 0:
+                continue
             out.append(RNA.from_json(line))
     return out
 
@@ -29,7 +31,10 @@ def load_proteins(file: str):
     out: List[Protein] = []
     with open(file, 'r') as f:
         for line in f.readlines():
-            id, seq = line.strip().split(' ')
+            line = line.strip()
+            if len(line) == 0:
+                continue
+            id, seq = line.split(' ')
             out.append(Protein(id, seq))
     return out
 

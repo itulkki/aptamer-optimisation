@@ -1,4 +1,4 @@
-import time
+from time import perf_counter
 from typing import Dict, List, Optional, Tuple
 import math
 
@@ -12,7 +12,7 @@ class Profiler:
     def __del__(self):
         print(f'\n==============================\n{self._name}')
         if self._mode is not None or self._start_time != -1.0:
-            print(f'incorrect state: mode: {self._mode}, start time: {self._start_time}, current time: {time.time()}')
+            print(f'incorrect state: mode: {self._mode}, start time: {self._start_time}, current time: {perf_counter()}')
         for mode, measurements in self._modes.items():
             min_v, max_v, mean_v, total_v = self._get_statistics(measurements)
             print(f'  {mode}:\n    count: {len(measurements)}, min: {min_v}, max: {max_v}, mean: {mean_v}, total: {total_v}')
@@ -35,10 +35,10 @@ class Profiler:
         self._mode = mode
         if mode not in self._modes:
             self._modes[mode] = []
-        self._start_time = time.time()
+        self._start_time = perf_counter()
 
     def stop(self):
-        stop_time = time.time()
+        stop_time = perf_counter()
         assert(self._start_time > 0.0 and self._mode is not None)
         elapsed = stop_time - self._start_time
         self._modes[self._mode].append(elapsed)
