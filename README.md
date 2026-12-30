@@ -15,6 +15,10 @@ The project has been designed to be run on one full LUMI GPU node, but it can be
 Multi-node setups are not supported.
 Porting the project to another HPC system may require recontainerizing the dependencies.
 
+NOTE: if the project is ported to another HPC system, the `tmp/` directory (at least) should be placed on a compute node's local storage device.
+This reduces the load on the shared file system and may also increase the performance.
+LUMI does not have such storage on the compute nodes.
+
 # Modes
 
 The project supports three different modes for optimizing the aptamers: Structure, Coral, and CoPRA.
