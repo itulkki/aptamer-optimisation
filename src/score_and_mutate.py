@@ -50,7 +50,7 @@ def middle_piece(stopwatch: Stopwatch, state: State, config: Config):
     stopwatch.stop()
 
     stopwatch.start('generating new mutations')
-    new_population = generate_mutations(fittest, config['population_size'], state, config['min_rna_len'])
+    new_population = generate_mutations(fittest, config['population_size'], state, config)
     if config['pass_fittest']:
         new_population += fittest
     stopwatch.stop()

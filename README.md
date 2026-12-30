@@ -223,7 +223,7 @@ The similarity score of an RNA is based on the average Needleman-Wunsch alignmen
 Lenght score is inversely proportional to the lenght of the RNA.
 The maximum value (1) of the length score is reached at 40 nucleotides and it stays constant after that.
 
-# Files and folders written during execution
+# Files and directories written during execution
 
 ## archive directory
 
