@@ -22,7 +22,8 @@ try:
         'insertion_prob': float,
         'substitution_prob': float,
         'crossover_prob': float,
-        'protect_center': bool
+        'protect_center': bool,
+        'use_sequence_db': bool
     })
 except:
     from typing import Dict

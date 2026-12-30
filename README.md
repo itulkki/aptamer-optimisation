@@ -154,6 +154,10 @@ The Boltz-2 predictions are then used as input for CoPRA, which predicts the Gib
     
 - `protect_center` (boolean): apply the mutations only to the primer regions and keep the center piece constant
 
+- `use_sequence_db` (boolean): use sequence data base to prevent the same RNA sequence from being explored repeatedly
+
+The sum of `deletion_prob`, `insertion_prob`, `substitution_prob`, and `crossover_prob` must be 1.
+
 ## JSON format for RNA
 
 In JSON format, RNAs are represented as JSON objects with the following properties:
@@ -226,6 +230,7 @@ On each generation, all structure and interaction predictions are saved here as 
 ## `data/sequence_db.txt`
 
 Collection of RNA sequences that have already been explored.
+This file is used only if `use_sequence_db` in `config.json` is set to `true`.
 Each line in the file corresponds to one sequence.
 The sequences are not stored in any particular order.
 

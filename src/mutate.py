@@ -164,8 +164,8 @@ def generate_sample(population: List[RNA], index: int, probs: np.ndarray, probs_
     return (deletion, insertion, substitution)[mutation_num](population[index], protect_center)
 
 def get_new_rna(
-    population: List[RNA], min_rna_len: int, protect_center: bool, probs: np.ndarray,
-    probs_without_crossover: np.ndarray, force_use_index: Optional[int] = None
+    population: List[RNA], min_rna_len: int, protect_center: bool, use_sequence_db: bool,
+    probs: np.ndarray, probs_without_crossover: np.ndarray, force_use_index: Optional[int] = None
 ):
     for _ in range(10):
         index = force_use_index if force_use_index is not None else random.randint(0, len(population) - 1)
@@ -173,33 +173,35 @@ def get_new_rna(
         if rna.length < min_rna_len:
             report(f'rejecting too short rna:\n{repr(rna)}')
             return None
-        elif sequence_db.has(rna.sequence):
-            report(f'rejecting already explored rna: \n{repr(rna)}')
-        else:
-            sequence_db.add(rna.sequence)
-            return rna
+        elif use_sequence_db:
+            if sequence_db.has(rna.sequence):
+                report(f'rejecting already explored rna: \n{repr(rna)}')
+                continue
+            else:
+                sequence_db.add(rna.sequence)
+        return rna
     report('too many rna collisions')
     return None
 
 def generate_forced_mutations(
     population: List[RNA], forced_samples_per_rna: int, min_rna_len: int, protect_center: bool,
-    probs: np.ndarray, probs_without_crossover: np.ndarray
+    use_sequence_db: bool, probs: np.ndarray, probs_without_crossover: np.ndarray
 ):
     new_population: List[RNA] = []
     for i in range(len(population)):
         for _ in range(forced_samples_per_rna):
-            new_rna = get_new_rna(population, min_rna_len, protect_center, probs, probs_without_crossover, i)
+            new_rna = get_new_rna(population, min_rna_len, protect_center, use_sequence_db, probs, probs_without_crossover, i)
             if new_rna is not None:
                 new_population.append(new_rna)
     return new_population
 
 def generate_random_mutations(
     population: List[RNA], count: int, min_rna_len: int, protect_center: bool,
-    probs: np.ndarray, probs_without_crossover: np.ndarray
+    use_sequence_db: bool, probs: np.ndarray, probs_without_crossover: np.ndarray
 ):
     new_population = []
     for _ in range(count):
-        new_rna = get_new_rna(population, min_rna_len, protect_center, probs, probs_without_crossover)
+        new_rna = get_new_rna(population, min_rna_len, protect_center, use_sequence_db, probs, probs_without_crossover)
         if new_rna is not None:
             new_population.append(new_rna)
     return new_population
@@ -213,11 +215,12 @@ def generate_mutations(population: List[RNA], samples: int, state: State, config
     probs_without_crossover = np.array([config['deletion_prob'], config['insertion_prob'], config['substitution_prob']])
     probs_without_crossover /= probs_without_crossover.sum()
     new_population = generate_forced_mutations(
-        population, round(samples_per_rna / 3), config['min_rna_len'], config['protect_center'], probs, probs_without_crossover
+        population, round(samples_per_rna / 3), config['min_rna_len'], config['protect_center'], config['use_sequence_db'], probs, probs_without_crossover
     )
     new_population += generate_random_mutations(
-        population, samples - len(new_population), config['min_rna_len'], config['protect_center'], probs, probs_without_crossover
+        population, samples - len(new_population), config['min_rna_len'], config['protect_center'], config['use_sequence_db'], probs, probs_without_crossover
     )
     state.last_rna_id = last_rna_id
-    sequence_db.save()
+    if config['use_sequence_db']:
+        sequence_db.save()
     return new_population

@@ -20,5 +20,6 @@
     "insertion_prob": 0.0,
     "substitution_prob": 0.0,
     "crossover_prob": 0.3,
-    "protect_center": true
+    "protect_center": true,
+    "use_sequence_db": true
 }
